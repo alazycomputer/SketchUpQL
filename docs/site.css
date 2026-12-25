@@ -252,4 +252,4 @@ dialog button { position: fixed; top: 15px; right: 15px; font-size: 29px; line-h
 }
 
 .demo-links { display:flex; flex-wrap:wrap; gap:8px 24px; font-size:15px; font-weight:600; margin-top:10px }
-.screen:has(img[src*="hero-rendered"]) { aspect-ratio:1678/1252 }
+.screen:has(img[src*="hero-rendered"]) { aspect-ratio:1676/1252 }

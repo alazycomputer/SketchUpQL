@@ -35,7 +35,13 @@ export function displayMaterial(record, source, mode) {
   const side = source.side;
   switch (mode) {
     case 'shaded':
-      return new THREE.MeshLambertMaterial({ color: drawColor(record), side });
+      return new THREE.MeshLambertMaterial({ color, side });
+    case 'byTag':
+      return new THREE.MeshLambertMaterial({ color: record.tagColor, side });
+    case 'hiddenLine':
+      return new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, side });
+    case 'mono':
+      return new THREE.MeshLambertMaterial({ color: 0xfffcf4, side });
     case 'pen':
       return new THREE.MeshNormalMaterial({ side });
     case 'ghosted':

@@ -78,7 +78,7 @@ try {
         } while ([DateTime]::UtcNow -lt $until)
         throw "Timed out: $expression"
     }
-    [void](Evaluate "window.el=id=>document.getElementById(id);window.s=__sketchupViewer.state;window.list=el('tree').parentElement")
+    [void](Evaluate "window.el=id=>document.getElementById(id);window.s=__sketchupViewer.state;window.list=el('tree').parentElement;window.tray=id=>{el('collapse').click();el(id+'Tab').click()}")
     function SaveCapture([string]$name) {
         1..5 | ForEach-Object { Pump }
         $out = Join-Path $qa ($name + '.png')
@@ -99,26 +99,26 @@ try {
     SaveCapture 'preview'
     if ($Showcase) {
         Check "s.records.length===845 && el('decoderDetails').hidden && el('savedViews').querySelectorAll('button').length===8"
-        [void](Evaluate "window.pickScene=name=>Array.from(el('savedViews').querySelectorAll('button')).find(b=>b.textContent===name).click();window.setMode=name=>{el('displayMode').value=name;el('displayMode').dispatchEvent(new Event('change'))}; el('viewsTab').click(); pickScene('Village')")
+        [void](Evaluate "window.pickScene=name=>Array.from(el('savedViews').querySelectorAll('button')).find(b=>b.textContent===name).click();window.setMode=name=>{el('displayMode').value=name;el('displayMode').dispatchEvent(new Event('change'))}; tray('views'); pickScene('Village');el('stylesTab').click()")
         Check "s.ortho && s.view==='saved'"
         SaveCapture 'village'
-        [void](Evaluate "pickScene('River valley');el('layersTab').click()")
+        [void](Evaluate "pickScene('River valley');tray('layers')")
         SaveCapture 'valley'
-        [void](Evaluate "pickScene('House and garden');setMode('pen');el('penWeight').value='.75';el('penWeight').dispatchEvent(new Event('input'));el('viewsTab').click()")
+        [void](Evaluate "pickScene('House and garden');setMode('pen');el('penWeight').value='.75';el('penWeight').dispatchEvent(new Event('input'));tray('styles')")
         SaveCapture 'pen'
-        [void](Evaluate "pickScene('West gate');setMode('original');el('sunTab').click()")
+        [void](Evaluate "pickScene('West gate');setMode('original');tray('sun')")
         SaveCapture 'gate'
-        [void](Evaluate "pickScene('Under the roof');setMode('arctic');el('layersTab').click()")
+        [void](Evaluate "pickScene('Under the roof');setMode('arctic');tray('layers')")
         Check "s.layers.filter(l=>!l.on).length===3"
         SaveCapture 'arctic'
-        [void](Evaluate "pickScene('Site plan');setMode('color');el('viewsTab').click()")
+        [void](Evaluate "pickScene('Site plan');setMode('color');tray('views')")
         Check "s.layers.filter(l=>!l.on).length===2"
         SaveCapture 'site'
-        [void](Evaluate "pickScene('On the street');setMode('original');el('objectsTab').click();el('search').value='Villager';el('search').dispatchEvent(new Event('input'))")
+        [void](Evaluate "pickScene('On the street');setMode('original');tray('objects');el('search').value='Villager';el('search').dispatchEvent(new Event('input'))")
         SaveCapture 'street'
-        [void](Evaluate "pickScene('House and garden');el('sectionToggle').click();el('sectionAxis').value='Y';el('sectionAxis').dispatchEvent(new Event('change'));el('sectionSlider').value=-29;el('sectionSlider').dispatchEvent(new Event('input'));el('viewsTab').click()")
+        [void](Evaluate "pickScene('House and garden');el('sectionToggle').click();el('sectionAxis').value='Y';el('sectionAxis').dispatchEvent(new Event('change'));el('sectionSlider').value=-29;el('sectionSlider').dispatchEvent(new Event('input'));tray('views')")
         SaveCapture 'section'
-        [void](Evaluate "el('sectionToggle').click();pickScene('Village');el('objectsTab').click();el('search').value='West gate';el('search').dispatchEvent(new Event('input'));el('tree').querySelector('button').click();el('isolate').click();el('fit').click()")
+        [void](Evaluate "el('sectionToggle').click();pickScene('Village');tray('objects');el('search').value='West gate';el('search').dispatchEvent(new Event('input'));el('tree').querySelector('button').click();el('isolate').click();el('fit').click()")
         Check "s.isolated && s.records.filter(r=>r.object.visible).length===1"
         SaveCapture 'isolation'
         return
@@ -126,14 +126,22 @@ try {
     if ($RenderOnly) { return }
     [void](Evaluate "document.querySelector('[data-view=iso]').click();el('sectionToggle').click();el('sectionAxis').value='Z';el('sectionAxis').dispatchEvent(new Event('change'))")
     Check "s.section && s.view==='iso'"
-    [void](Evaluate "el('sectionToggle').click();el('sunTab').click();el('azimuth').value='113';el('azimuth').dispatchEvent(new Event('input'))")
+    [void](Evaluate "el('sectionToggle').click();tray('sun');el('azimuth').value='113';el('azimuth').dispatchEvent(new Event('input'))")
     Check "!s.section && el('azimuthValue').value.startsWith('113')"
-    foreach ($mode in 'flat','shaded','wire','ghosted','pen','arctic','clay','color','original') {
+    foreach ($mode in 'hiddenLine','mono','byTag','flat','shaded','wire','ghosted','pen','arctic','clay','color','original') {
         [void](Evaluate "el('displayMode').value='$mode';el('displayMode').dispatchEvent(new Event('change'))")
         Pump
         Check "s.mode==='$mode' && s.records.every(r=>r.object.material===r.modes[s.mode])"
     }
-    [void](Evaluate "el('viewsTab').click();el('savedViews').querySelector('button')?.click()")
+    [void](Evaluate "el('sunMode').value='solar';el('time').value=0;el('time').dispatchEvent(new Event('input'))")
+    Check "!el('night').hidden && !__sketchupViewer.scene.children.find(c=>c.isDirectionalLight).castShadow"
+    [void](Evaluate "el('resetSun').click();el('fogEnable').click()")
+    Check "!!__sketchupViewer.scene.fog"
+    [void](Evaluate "el('fogEnable').click();el('palette').firstElementChild.click()")
+    Check "s.records.some(r=>!r.object.visible)"
+    [void](Evaluate "el('allMaterials').click(); document.querySelector('[data-view=bottom]').click()")
+    Check "s.ortho && s.view==='bottom'"
+    [void](Evaluate "tray('views');el('savedViews').querySelector('button')?.click()")
     Check "!el('savedViews').querySelector('button') || s.view==='saved'"
     if ((Split-Path $path -Leaf) -eq 'Cedar-Pavilion.skp') {
         Check "s.records.length===112 && el('savedViews').querySelectorAll('button').length===5"
@@ -146,9 +154,9 @@ try {
         [void](Evaluate "sceneByName('Saved camera')")
         Check "!s.ortho && s.layers.find(l=>l.name==='Roof').on"
     }
-    [void](Evaluate "el('layersTab').click();el('showAll').click();el('tree').querySelector('input').click()")
+    [void](Evaluate "tray('layers');el('showAll').click();el('tree').querySelector('input').click()")
     Check "!s.layers[0].on && s.records.every(r=>!r.tagPath.includes(0)||!r.object.visible)"
-    [void](Evaluate "el('showAll').click();window.fullBounds=el('liveBounds').textContent;el('objectsTab').click();list.scrollTop=list.scrollHeight")
+    [void](Evaluate "el('showAll').click();window.fullBounds=el('liveBounds').textContent;tray('objects');list.scrollTop=list.scrollHeight")
     WaitFor "!!el('tree').querySelector('[data-index=' + CSS.escape(String(s.records.length-1)) + ']')"
     Check "el('tree').querySelectorAll('.tree-row').length < 100"
     [void](Evaluate "el('tree').lastElementChild.lastElementChild.querySelector('button').click();el('isolate').click();")

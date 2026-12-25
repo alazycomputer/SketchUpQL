@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
     <title>SketchUp SKP Preview</title>
-    <link rel="stylesheet" href="viewer.css?v=0.1.0">
-    <script type="module" src="viewer.bundle.js?v=0.1.0">
+    <link rel="stylesheet" href="viewer.css?v=0.2.0">
+    <script type="module" src="viewer.bundle.js?v=0.2.0">
     </script>
   </head>
   <body>
@@ -20,52 +20,48 @@
       </div>
     </div>
     <header>
-      <label class="modes">
-        <span class="cube" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span data-i18n="displayMode">Display mode</span>
-        <select id="displayMode">
-          <option value="original" data-i18n="rendered">Rendered</option>
-          <option value="flat" data-i18n="materialColors">Material colors</option>
-          <option value="shaded" data-i18n="shaded">Shaded</option>
-          <option value="wire" data-i18n="wire">Wireframe</option>
-          <option value="ghosted" data-i18n="ghosted">Ghosted</option>
-          <option value="pen" data-i18n="pen">Pen</option>
-          <option value="arctic" data-i18n="arctic">Arctic</option>
-          <option value="clay" data-i18n="clay">Clay</option>
-          <option value="color" data-i18n="objectColors">Object colors</option>
-        </select>
-      </label>
-      <label for="penWeight" id="penOptions" class="range-control" hidden>
-        <span data-i18n="lineWeight">Line weight</span>
-        <input id="penWeight" type="range" min="0.50" max="2.50" step="0.05" value="1.00">
-        <output for="penWeight" id="penValue">1.00 px</output>
-      </label>
-      <button id="fit" data-i18n-title="fitTip">
-        <span aria-hidden="true" class="glyph">&#xE9A6;</span>
-        <span data-i18n="fit">Zoom extents</span>
-      </button>
-      <button id="enterImmersive" disabled data-i18n-title="immersive">
-        <span aria-hidden="true" class="glyph">&#xE740;</span>
-        <span data-i18n="immersive">Immersive view</span>
-      </button>
-      <button id="openSnippet" disabled data-i18n-title="snippetTip">
-        <span class="glyph" aria-hidden="true">&#xE722;</span>
-        <span data-i18n="saveImage">Save image</span>
-      </button>
-      <div class="preferences">
-        <button id="toggleSidebar" data-i18n-title="panelTip">
-          <span aria-hidden="true" class="glyph">&#xE8A0;</span>
-          <span data-i18n="panel">Panel</span>
-        </button>
-        <button id="theme" data-i18n-title="themeTip">
-          <span aria-hidden="true" class="glyph">&#xE793;</span>
-          <span data-i18n="light">Light</span>
-        </button>
-        <select id="language" aria-label="Language (changing reloads the preview)" data-i18n-aria-label="language" title="Language (changing reloads the preview)" data-i18n-title="language">
-          <option value="auto" data-i18n="system">System default</option>
-          <option value="en">English</option>
-          <option value="zh-CN">简体中文</option>
-        </select>
+      <nav class="menubar">
+        <img src="sketchupql-mark.svg" width="24" height="23" alt="SketchUpQL">
+        <details><summary data-i18n="view"></summary><div class="view-commands"><button data-link="axisToggle" data-i18n="axesLabel"></button><button data-link="grid" data-i18n="grid"></button><button data-link="edgesToggle" data-i18n="edges"></button><button data-link="shadowToggle" data-i18n="sun"></button><button data-link="sectionToggle" data-i18n="section"></button><button data-link="isolate" data-i18n="isolate"></button><button data-link="showAll" data-i18n="showAll"></button><button data-link="enterImmersive" data-i18n="immersive"></button></div></details>
+
+        <details id="viewMenu"><summary data-i18n="camera"></summary>
+          <div class="view-commands">
+            <button data-projection="perspective" data-i18n="perspective"></button>
+            <button data-projection="parallel" data-i18n="projection"></button>
+            <div class="menu-heading" data-i18n="standard"></div>
+            <button data-view="iso" data-i18n="iso"></button>
+            <button data-view="top" data-i18n="top"></button>
+            <button data-view="front" data-i18n="front"></button>
+            <button data-view="right" data-i18n="right"></button>
+            <button data-view="back" data-i18n="back"></button>
+            <button data-view="left" data-i18n="left"></button>
+            <button data-view="bottom" data-i18n="bottom"></button>
+            <button data-link="fit" data-i18n="fit"></button>
+          </div>
+        </details>
+        <details><summary data-i18n="tools"></summary><div class="view-commands"><button data-link="select" data-i18n="select"></button><button data-link="measure" data-i18n="measure"></button><button data-link="orbit" data-i18n="orbit"></button><button data-link="pan" data-i18n="pan"></button><button data-link="zoom" data-i18n="zoom"></button><button data-link="tapeClear" data-i18n="tapeClear"></button><button data-link="resetVisibility" data-i18n="restore"></button><button data-link="openSnippet" data-i18n="saveImage"></button></div></details>
+        <details><summary data-i18n="window"></summary><div class="view-commands"><button data-link="toggleSidebar" data-i18n="tray"></button><button data-open="entity" data-i18n="entity"></button><button data-open="materials" data-i18n="materials"></button><button data-open="styles" data-i18n="styles"></button><button data-open="layers" data-i18n="layers"></button><button data-open="sun" data-i18n="sun"></button><button data-open="views" data-i18n="namedViews"></button><button data-open="fog" data-i18n="fog"></button><button data-open="objects" data-i18n="objects"></button><button data-open="info" data-i18n="modelInfo"></button><button data-link="theme" data-i18n="themeTip"></button></div></details>
+        <select id="language" data-i18n-aria-label="language" data-i18n-title="language"><option value="auto" data-i18n="system"></option><option value="en">English</option><option value="zh-CN">简体中文</option></select>
+      </nav>
+      <div class="toolbar">
+        <div class="strip">
+          <button id="select" data-icon="select" data-i18n-title="select" data-tool></button>
+          <button id="measure" data-icon="measure" data-i18n-title="measure" data-tool></button>
+          <button id="orbit" data-icon="orbit" data-i18n-title="orbit" data-tool></button>
+          <button id="pan" data-icon="pan" data-i18n-title="pan" data-tool></button>
+          <button id="zoom" data-icon="zoom" data-i18n-title="zoom" data-tool></button>
+          <button id="fit" data-icon="fit" data-i18n-title="fitTip" ></button><i></i>
+          <button data-icon="ghosted" data-mode-button="ghosted" data-i18n-title="ghosted"></button>
+          <button data-icon="wire" data-mode-button="wire" data-i18n-title="wire"></button>
+          <button data-icon="hiddenLine" data-mode-button="hiddenLine" data-i18n-title="hiddenLine"></button>
+          <button data-icon="shaded" data-mode-button="shaded" data-i18n-title="shaded"></button>
+          <button data-icon="original" data-mode-button="original" data-i18n-title="rendered"></button>
+          <button data-icon="mono" data-mode-button="mono" data-i18n-title="mono"></button>
+          <i></i><button id="edgesToggle" data-icon="edgesToggle" data-i18n-title="edges" ></button><button id="shadowToggle" data-icon="shadowToggle" data-i18n-title="sun" ></button><button id="sectionToggle" data-icon="sectionToggle" data-i18n-title="sectionTip" ></button><button id="axisToggle" data-icon="axisToggle" data-i18n-title="axesLabel" ></button><button id="grid" data-icon="grid" data-i18n-title="gridTip" ></button>
+          <i></i><button id="isolate" data-icon="isolate" data-i18n-title="isolateTip" disabled></button><button id="showAll" data-icon="showAll" data-i18n-title="showAllTip" ></button>
+          <i></i><button data-open="materials" data-icon="materials" data-i18n-title="materials"></button><button data-open="styles" data-icon="styles" data-i18n-title="styles"></button><button data-open="layers" data-icon="layers" data-i18n-title="layers"></button><button data-open="sun" data-icon="sun" data-i18n-title="sun"></button><button data-open="views" data-icon="views" data-i18n-title="namedViews"></button>
+        </div>
+        <div class="fixed"><button id="openSnippet" data-icon="openSnippet" data-i18n-title="snippetTip" disabled></button><button id="enterImmersive" data-icon="enterImmersive" data-i18n-title="immersive" disabled></button><button id="toggleSidebar" data-icon="toggleSidebar" data-i18n-title="panelTip" ></button></div>
       </div>
     </header>
     <dialog id="snippetDialog" aria-labelledby="snippetTitle">
@@ -89,26 +85,26 @@
       </form>
     </dialog>
     <main>
+      <nav class="rail" data-i18n-aria-label="standard">
+        <button data-view="iso" data-icon="iso" data-i18n-title="iso"></button>
+        <button data-view="top" data-icon="top" data-i18n-title="top"></button>
+        <button data-view="front" data-icon="front" data-i18n-title="front"></button>
+        <button data-view="right" data-icon="right" data-i18n-title="right"></button>
+        <button data-view="back" data-icon="back" data-i18n-title="back"></button>
+        <button data-view="left" data-icon="left" data-i18n-title="left"></button>
+        <button data-view="bottom" data-icon="bottom" data-i18n-title="bottom"></button>
+        <i></i><button id="projection" data-icon="projection" data-i18n-title="projectionTip" ></button><button id="theme" data-icon="theme" data-i18n-title="themeTip" ></button>
+      </nav>
       <div class="drawing">
+        <div class="model-tabs"><button id="modelName" data-open="info"></button><span data-i18n="readOnly"></span><span id="viewTitle"></span></div>
+        <div class="scenes" hidden id="sceneBar">
+          <button id="sceneSearch" data-icon="sceneSearch" data-i18n-title="sceneSearch" ></button><input type="search" id="filterScenes" data-i18n-placeholder="sceneSearch" hidden>
+          <nav id="sceneTabs" data-i18n-aria-label="namedViews"></nav><button id="scenePlay" data-icon="scenePlay" data-i18n-title="scenePlay" ></button>
+        </div>
         <section id="viewport" data-i18n-aria-label="viewport">
           <button id="exitImmersive" data-i18n="exitImmersive">Exit immersive view</button>
-          <details id="viewMenu">
-            <summary>
-              <span id="viewTitle">Perspective</span>
-            </summary>
-            <div class="view-commands">
-              <div class="menu-heading" data-i18n="projectionLabel">Projection</div>
-              <button data-projection="perspective" data-i18n="perspective">Perspective</button>
-              <button data-projection="parallel" data-i18n="parallel">Parallel</button>
-              <div class="menu-heading" data-i18n="setView">Set view</div>
-              <button data-view="iso" data-i18n="perspective">Perspective</button>
-              <button data-view="top" data-i18n="top">Top</button>
-              <button data-view="front" data-i18n="front">Front</button>
-              <button data-view="right" data-i18n="right">Right</button>
-            </div>
-          </details>
-          <canvas id="axes" width="144" height="144" aria-hidden="true">
-          </canvas>
+
+
           <div class="viewport-bottom">
             <div id="selection" hidden>
             </div>
@@ -133,27 +129,41 @@
             </div>
           </div>
         </section>
-        <nav class="view-tabs" data-i18n-aria-label="views">
-          <button data-view="iso" data-i18n="perspective" data-i18n-title="isoTip" class="active">Perspective</button>
-          <button data-view="top" data-i18n="top" data-i18n-title="topTip">Top</button>
-          <button data-view="front" data-i18n="front" data-i18n-title="frontTip">Front</button>
-          <button data-view="right" data-i18n="right" data-i18n-title="rightTip">Right</button>
-        </nav>
+
       </div>
       <aside id="sidebar">
-        <nav class="tabs" data-i18n-aria-label="panel">
-          <button id="layersTab" data-panel="layers" aria-pressed="true" class="active" data-i18n="layers">Tags</button>
-          <button id="objectsTab" data-panel="objects" aria-pressed="false" data-i18n="objects">Objects</button>
-          <button id="viewsTab" data-panel="views" aria-pressed="false" data-i18n="namedViews">Named views</button>
-          <button id="sunTab" data-panel="sun" aria-pressed="false" data-i18n="sun">Sun</button>
-        </nav>
-        <div id="treePanel">
-          <input id="search" type="search" placeholder="Find tags or objects…" data-i18n-placeholder="search" aria-label="Find tags or objects" data-i18n-aria-label="searchLabel">
+        <div class="tray-title"><span data-i18n="tray"></span><button id="collapse" data-icon="collapse" data-i18n-title="collapse" ></button><button data-link="toggleSidebar" data-i18n-title="snippetClose">×</button></div>
+        <div class="panels">
+          <button class="tray-heading" id="entityTab" data-panel="entity" data-i18n="entity" aria-expanded="false" aria-controls="entityPanel"></button>
+          <section id="entityPanel" class="dock-page" hidden><div id="entityData" data-i18n="noSelection"></div></section>
+          <button class="tray-heading" id="materialsTab" data-panel="materials" data-i18n="materials" aria-expanded="false" aria-controls="materialsPanel"></button>
+          <section id="materialsPanel" class="dock-page" hidden><p data-i18n="lookup"></p><button id="allMaterials" data-i18n="all"></button><span id="materialName"></span><div id="palette"></div></section>
+          <button class="tray-heading" id="stylesTab" data-panel="styles" data-i18n="styles" aria-expanded="true" aria-controls="stylesPanel"></button>
+          <section id="stylesPanel" class="dock-page"><div class="style-select"><select id="displayMode" data-i18n-aria-label="styleLabel">
+            <option value="original" data-i18n="rendered"></option>
+            <option value="flat" data-i18n="materialColors"></option>
+            <option value="shaded" data-i18n="shaded"></option>
+            <option value="wire" data-i18n="wire"></option>
+            <option value="ghosted" data-i18n="ghosted"></option>
+            <option value="pen" data-i18n="pen"></option>
+            <option value="arctic" data-i18n="arctic"></option>
+            <option value="clay" data-i18n="clay"></option>
+            <option value="color" data-i18n="objectColors"></option>
+            <option value="hiddenLine" data-i18n="hiddenLine"></option>
+            <option value="mono" data-i18n="mono"></option>
+            <option value="byTag" data-i18n="byTag"></option>
+          </select></div>
+          <div class="style-grid"><button data-icon="original" data-mode-button="original" data-i18n-title="rendered"></button><button data-icon="flat" data-mode-button="flat" data-i18n-title="materialColors"></button><button data-icon="shaded" data-mode-button="shaded" data-i18n-title="shaded"></button><button data-icon="wire" data-mode-button="wire" data-i18n-title="wire"></button><button data-icon="ghosted" data-mode-button="ghosted" data-i18n-title="ghosted"></button><button data-icon="pen" data-mode-button="pen" data-i18n-title="pen"></button><button data-icon="arctic" data-mode-button="arctic" data-i18n-title="arctic"></button><button data-icon="clay" data-mode-button="clay" data-i18n-title="clay"></button><button data-icon="color" data-mode-button="color" data-i18n-title="objectColors"></button><button data-icon="hiddenLine" data-mode-button="hiddenLine" data-i18n-title="hiddenLine"></button><button data-icon="mono" data-mode-button="mono" data-i18n-title="mono"></button><button data-icon="byTag" data-mode-button="byTag" data-i18n-title="byTag"></button></div>
+          <div class="style-row"><label><input id="edges" type="checkbox" checked><span data-i18n="edges"></span></label><select id="backdrop" data-i18n-aria-label="background"><option value="sky" data-i18n="sky"></option><option value="studio" data-i18n="studio"></option><option value="white" data-i18n="white"></option></select></div>
+          <label for="penWeight" id="penOptions" class="range-control" hidden><span data-i18n="lineWeight"></span><input id="penWeight" type="range" min="0.50" max="2.50" step="0.05" value="1.00"><output for="penWeight" id="penValue"></output></label></section>
+          <button class="tray-heading" id="layersTab" data-panel="layers" data-i18n="layers" aria-expanded="true" aria-controls="layersPanel"></button>
+          <section id="layersPanel" class="dock-page"><div id="treePanel">
+          <select id="sortObjects" hidden><option value="model" data-i18n="structure"></option><option value="name" data-i18n="byName"></option><option value="tag" data-i18n="byLayer"></option></select><input id="search" type="search" placeholder="Find tags or objects…" data-i18n-placeholder="search" aria-label="Find tags or objects" data-i18n-aria-label="searchLabel">
           <div class="tree-scroll">
             <div class="columns">
-              <span data-i18n="nameHeading">Name</span>
+              <span></span><span data-i18n="nameHeading">Name</span>
               <span data-i18n="colorHeading">Color</span>
-              <span data-i18n="onHeading">On</span>
+
               <span id="countHeading" data-i18n="countHeading">Count</span>
             </div>
             <div id="tree" role="tree">
@@ -163,24 +173,24 @@
             <span id="treeNote"></span>
             <button id="resetVisibility" data-i18n-title="restoreTip" data-i18n="restore">Restore</button>
           </div>
+        </div></section>
+          <button class="tray-heading" id="sunTab" data-panel="sun" data-i18n="sun" aria-expanded="false" aria-controls="sunPanel"></button>
+          <section id="sunPanel" class="dock-page" hidden><div class="style-row"><label><input id="shadows" type="checkbox" checked><span data-i18n="sun"></span></label><button id="resetSun" data-i18n="resetSun"></button></div>
+          <select id="sunMode"><option value="manual" data-i18n="manual"></option><option value="solar" data-i18n="solar"></option></select>
+          <div id="solarSettings" hidden><label class="sun-range"><span data-i18n="time"></span><input id="time" type="range" min="0" max="1439" value="840"><output id="timeValue"></output></label><label class="sun-range"><span data-i18n="date"></span><input id="date" type="range" min="1" max="365" value="172"><output id="dateValue"></output></label><label class="sun-range"><span data-i18n="latitude"></span><input id="latitude" type="range" min="-90" max="90" value="35"><output id="latitudeValue"></output></label><span id="night" data-i18n="sunBelow" hidden></span></div>
+          <div id="manualSettings"><label class="sun-range"><span data-i18n="azimuth"></span><input id="azimuth" type="range" min="0" max="360" value="219"><output id="azimuthValue"></output></label><label class="sun-range"><span data-i18n="altitude"></span><input id="altitude" type="range" min="1" max="90" value="51"><output id="altitudeValue"></output></label></div>
+          <label class="sun-range"><span data-i18n="light"></span><input id="lightLevel" type="range" min="0" max="100" value="80"><output id="lightLevelValue"></output></label><label class="sun-range"><span data-i18n="dark"></span><input id="darkLevel" type="range" min="0" max="100" value="45"><output id="darkLevelValue"></output></label>
+          <label><input id="useSun" type="checkbox" checked><span data-i18n="useSun"></span></label><label><input id="onFaces" type="checkbox" checked><span data-i18n="onFaces"></span></label><label><input id="onGround" type="checkbox" checked><span data-i18n="onGround"></span></label>
+          <p id="unlitSun" data-i18n="unlitSun" hidden></p></section>
+          <button class="tray-heading" id="viewsTab" data-panel="views" data-i18n="namedViews" aria-expanded="false" aria-controls="viewsPanel"></button>
+          <section id="viewsPanel" class="dock-page" hidden><div id="savedViews"></div></section>
+          <button class="tray-heading" id="fogTab" data-panel="fog" data-i18n="fog" aria-expanded="false" aria-controls="fogPanel"></button>
+          <section id="fogPanel" class="dock-page" hidden><label><input id="fogEnable" type="checkbox" ><span data-i18n="fog"></span></label><label class="sun-range"><span data-i18n="fogAmount"></span><input id="fogAmount" type="range" min="0" max="100" value="30"><output id="fogAmountValue"></output></label></section>
+          <button class="tray-heading" id="objectsTab" data-panel="objects" data-i18n="objects" aria-expanded="false" aria-controls="objectsPanel"></button>
+          <section id="objectsPanel" class="dock-page" hidden></section>
+          <button class="tray-heading" id="infoTab" data-panel="info" data-i18n="modelInfo" aria-expanded="false" aria-controls="infoPanel"></button>
+          <section id="infoPanel" class="dock-page" hidden><div id="metadata" data-i18n="waiting"></div></section>
         </div>
-        <section id="viewsPanel" class="dock-page" hidden>
-          <div id="savedViews"></div>
-        </section>
-        <section id="sunPanel" class="dock-page" hidden>
-          <label for="azimuth" class="sun-range" data-i18n-title="azimuthTip"><span data-i18n="azimuth">Azimuth</span><output for="azimuth" id="azimuthValue"></output>
-            <input id="azimuth" type="range" min="0" max="360" step="1" value="219">
-          </label>
-          <label for="altitude" class="sun-range"><span data-i18n="altitude">Altitude</span><output for="altitude" id="altitudeValue"></output>
-            <input id="altitude" type="range" min="1" max="90" step="1" value="51">
-          </label>
-          <button id="resetSun" data-i18n="resetSun">Reset direction</button>
-          <p id="unlitSun" data-i18n="unlitSun" hidden>Choose a shaded display mode to see the sun.</p>
-        </section>
-        <details open class="model-info">
-          <summary data-i18n="modelInfo">Model info</summary>
-          <div id="metadata" data-i18n="waiting">Waiting for model</div>
-        </details>
       </aside>
     </main>
     <div id="warnings" hidden>
@@ -193,24 +203,10 @@
       </span>
     </div>
     <footer>
-      <span id="status" data-i18n="initialStatus">
-      </span>
-      <div class="toggles">
-        <button id="grid" data-i18n-title="gridTip" class="active">
-          <span aria-hidden="true" class="glyph">&#xE80A;</span>
-          <span data-i18n="grid">Grid</span>
-        </button>
-        <button id="sectionToggle" data-i18n-title="sectionTip">
-          <span aria-hidden="true" class="glyph">&#xE8C6;</span>
-          <span data-i18n="section">Clip</span>
-        </button>
-        <button id="isolate" data-i18n-title="isolateTip" disabled>
-          <span data-i18n="isolate">Isolate</span>
-        </button>
-        <button id="showAll" data-i18n-title="showAllTip">
-          <span data-i18n="showAll">Show all</span>
-        </button>
-      </div>
+      <button data-open="info" data-i18n-title="modelInfo" data-icon="info"></button>
+      <span id="hint" data-i18n="selectHelp"></span><span id="status"></span>
+      <span id="measurementLabel" data-i18n="measurements"></span>
+      <output id="measurement"></output><button id="tapeClear" data-icon="tapeClear" data-i18n-title="tapeClear" ></button>
     </footer>
   </body>
 </html>

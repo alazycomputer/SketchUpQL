@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { paintIcon } from './icons.js';
+import { solarDirection } from './solar.js';
 import { initializeLanguagePicker, locale, t } from './language.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -14,7 +16,7 @@ const $ = id => document.getElementById(id);
 const post = data => window.chrome?.webview?.postMessage(data);
 const state = { records: [], layers: [], selected: null, mode: 'original', tab: 'layers', isolated: false,
   section: false, sectionAxis: 'X', scale: 1, unit: '', unitsPerMetre: 1, loading: false, loaded: false, warnings: [],
-  filename: '', bytes: 0, disposed: false, grid: true, penWeight: 1, savedViewIndex: -1, ortho: false, view: 'iso' };
+  filename: '', bytes: 0, disposed: false, grid: false, penWeight: 1, savedViewIndex: -1, ortho: false, view: 'iso' };
 let savedViews = [], penPass;
 let sunLight;
 const defaultSun = new THREE.Vector3(-8,-10,16);
@@ -27,6 +29,222 @@ raycaster.params.Points.threshold = 0.05;
 const pointer = new THREE.Vector2();
 const clipPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
 const temporaryMaterials = new Set();
+
+let hemi, axes, tape, firstPoint, materialFilter, playTimer;
+let tool = 'select';
+const edgeMaterial = new THREE.LineBasicMaterial({color:0x26313a, toneMapped:false, transparent:true, opacity:.81});
+function setupAxes() {
+  axes = new THREE.Group();
+  for (const [i,color] of [0xd1342a,0x18803a,0x135dc4].entries()) {
+    for (const side of [1,-1]) {
+      const end = new THREE.Vector3().setComponent(i,side * 200);
+      const mat = side>0 ? new THREE.LineBasicMaterial({color,toneMapped:false})
+        : new THREE.LineDashedMaterial({color,toneMapped:false,dashSize:.075,gapSize:.045});
+      const axis = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), end]),mat);
+      axis.computeLineDistances(); axes.add(axis);
+    }
+  }
+  scene.add(axes);
+}
+function buildEdges() {
+  const outlines = new Map();
+  let budget = 350000;
+  state.edgeLimit=false;
+  for (const r of state.records) {
+    if (!r.object.isMesh) continue;
+    const g = r.object.geometry;
+    if (!outlines.has(g)) {
+      const triangles = (g.index?.count ?? g.attributes.position.count)/3;
+      if (triangles > budget) {state.edgeLimit=true;continue;}
+      budget -= triangles;
+      outlines.set(g,new THREE.EdgesGeometry(g,32));
+    }
+    r.edges = new THREE.LineSegments(outlines.get(g),edgeMaterial);
+    r.object.add(r.edges);
+  }
+}
+function syncEdges() {
+  const forced = state.mode === 'hiddenLine';
+  const canShow = !['wire','pen'].includes(state.mode);
+  const show = forced ? !state.edgeLimit : $('edges').checked && canShow;
+  $('edges').disabled = forced || !canShow;
+  $('edgesToggle').disabled = $('edges').disabled;
+  $('edgesToggle').setAttribute('aria-pressed',show);
+  for (const r of state.records) if (r.edges) r.edges.visible = show;
+  edgeMaterial.clippingPlanes = state.section ? [clipPlane] : [];
+  invalidate();
+}
+function setTool(next) {
+  if (tool==='measure' && next!=='measure') clearTape();
+  tool = next;
+  for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',b.id===tool);
+  controls.enableRotate = true;
+  controls.mouseButtons.LEFT = tool==='zoom' ? THREE.MOUSE.DOLLY :
+    tool==='pan' || (tool==='select' && !['iso','saved'].includes(state.view)) ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  controls.mouseButtons.MIDDLE = THREE.MOUSE.ROTATE;
+  renderer.domElement.style.cursor = ({measure:'crosshair',pan:'grab',orbit:'move',zoom:'zoom-in'})[tool] || 'default';
+  $('hint').textContent = t(tool==='measure' ? firstPoint?'measureSecond':'measureFirst' : tool+'Help');
+}
+function clearTape() {
+  firstPoint = null;
+  if (tape) {scene.remove(tape); tape.geometry.dispose(); tape.material.dispose(); tape=null;}
+  $('measurement').textContent='';
+  $('measurementLabel').textContent=t('measurements');
+  $('tapeClear').disabled=true;
+  invalidate();
+}
+function measure(point) {
+  if (!firstPoint) {
+    clearTape();
+    firstPoint = point.clone();
+    $('measurementLabel').textContent=t('length');
+    $('measurement').textContent='0 '+state.unit;
+    $('tapeClear').disabled=false;
+    $('hint').textContent=t('measureSecond');
+    tape=new THREE.Line(new THREE.BufferGeometry().setFromPoints([firstPoint,point]),
+      new THREE.LineBasicMaterial({color:0xe62314,depthTest:false,transparent:true,toneMapped:false}));
+    tape.renderOrder=100;
+    scene.add(tape);
+  } else {
+    moveTape(point);
+    firstPoint=null;
+    $('hint').textContent=t('measureFirst');
+  }
+  invalidate();
+}
+function moveTape(point) {
+  tape.geometry.attributes.position.setXYZ(1,point.x,point.y,point.z);
+  tape.geometry.attributes.position.needsUpdate=true;
+  tape.geometry.computeBoundingSphere();
+  $('measurement').textContent=format(firstPoint.distanceTo(point)*state.unitsPerMetre/state.scale)+' '+state.unit;
+  invalidate();
+}
+function buildPalette() {
+  const palette=$('palette');
+  palette.replaceChildren();
+  const materials = new Set();
+  for (const r of state.records) {
+    const c=state.layers[r.layerIndex]?.color;
+    r.tagColor=c ? new THREE.Color().setRGB(c.r/255,c.g/255,c.b/255,THREE.SRGBColorSpace) : new THREE.Color(0x859db1);
+    if (r.object.isMesh) for (const m of materialList(r.originalMaterial)) materials.add(m);
+  }
+  function filter(m,selected) {
+    materialFilter=m;
+    $('materialName').textContent=selected?.title || '';
+    for (const b of palette.children) b.setAttribute('aria-pressed',b===selected);
+    updateVisibility();
+  }
+  $('allMaterials').onclick=()=>filter(null);
+  for (const m of materials) {
+    const b=document.createElement('button');
+    b.style.backgroundColor='#'+m.color.getHexString();
+    b.title=m.name || b.style.backgroundColor;
+    b.setAttribute('aria-label',b.title);
+    b.onclick=()=>materialFilter===m ? filter(null) : filter(m,b);
+    palette.append(b);
+  }
+}
+function syncShadows() {
+  const solar=$('sunMode').value==='solar';
+  $('manualSettings').hidden=solar;
+  $('solarSettings').hidden=!solar;
+  const value=id=>$(id).valueAsNumber;
+  const deg=THREE.MathUtils.degToRad;
+  const minutes=value('time'),day=value('date'),lat=deg(value('latitude'));
+  const date=new Date(Date.UTC(2025,0,day));
+  $('dateValue').textContent=date.toLocaleDateString(locale,{month:'short',day:'numeric',timeZone:'UTC'});
+  $('timeValue').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+  for (const key of ['azimuth','altitude','latitude','lightLevel','darkLevel']) {
+    $(key+'Value').textContent=value(key)+(key.endsWith('Level')?'':'°');
+  }
+  if (solar) {
+    sunLight.position.fromArray(solarDirection(day,minutes,lat));
+  } else {
+    const a=deg(value('azimuth')),h=deg(value('altitude'));
+    sunLight.position.set(Math.sin(a)*Math.cos(h),Math.cos(a)*Math.cos(h),Math.sin(h));
+  }
+  sunLight.position.setLength(defaultSun.length());
+  const daylight=sunLight.position.z>0;
+  $('night').hidden=daylight;
+  const lit=!['wire','hiddenLine','pen','flat'].includes(state.mode);
+  const shadows=$('shadows').checked && daylight && lit;
+  $('shadowToggle').setAttribute('aria-pressed',$('shadows').checked);
+  $('unlitSun').hidden=lit;
+  sunLight.castShadow=shadows;
+  sunLight.intensity=daylight && (shadows || $('useSun').checked) ? value('lightLevel')/50 : 0;
+  hemi.intensity=value('darkLevel')/68;
+  scene.environmentIntensity=(state.mode==='original'?.48:.28)*value('darkLevel')/45;
+  ground.visible=shadows && $('onGround').checked;
+  for (const r of state.records) {
+    r.object.receiveShadow=shadows && $('onFaces').checked && r.object.isMesh && r.object.userData.attributes?.receivesShadows!==false;
+  }
+  invalidate();
+}
+function stopPlaying() {
+  clearInterval(playTimer); playTimer=null;
+  $('scenePlay').title=t('scenePlay'); paintIcon($('scenePlay'),'scenePlay');
+}
+function bindWorkspace() {
+  for (const b of document.querySelectorAll('[data-icon]')) paintIcon(b,b.dataset.icon);
+  for (const b of document.querySelectorAll('[data-tool]')) b.onclick=()=>setTool(b.id);
+  for (const b of document.querySelectorAll('[data-mode-button]')) b.onclick=()=>applyMode(b.dataset.modeButton);
+  $('edgesToggle').onclick=()=>$('edges').click();
+  $('edges').onchange=syncEdges;
+  $('shadowToggle').onclick=()=>$('shadows').click();
+  $('axisToggle').setAttribute('aria-pressed',true);
+  $('axisToggle').onclick=()=>{
+    axes.visible=!axes.visible;
+    $('axisToggle').setAttribute('aria-pressed',axes.visible);
+    invalidate();
+  };
+  $('projection').onclick=toggleProjection;
+  $('tapeClear').onclick=()=>{ clearTape();setTool(tool); };
+  $('backdrop').onchange=()=>viewport.dataset.backdrop=$('backdrop').value;
+  for (const el of $('sunPanel').querySelectorAll('input,select')) el.oninput=syncShadows;
+  $('resetSun').onclick=()=>{
+    $('sunMode').value='manual';
+    for (const el of $('sunPanel').querySelectorAll('input')) {
+      if (el.type==='checkbox') el.checked=el.defaultChecked;
+      else el.value=el.defaultValue;
+    }
+    syncShadows();
+  };
+  function fog() {
+    const amount=$('fogAmount').valueAsNumber;
+    $('fogAmountValue').value=amount+'%';
+    scene.fog=$('fogEnable').checked ? new THREE.FogExp2(0xe6eff4,amount*.0015) : null;
+    invalidate();
+  }
+  $('fogAmount').oninput=()=>{ $('fogEnable').checked=true;fog(); };
+  $('fogEnable').onchange=fog;
+  fog();
+  $('sortObjects').onchange=()=>{treeScroll.scrollTop=0;renderTree();};
+  $('scenePlay').onclick=()=>{
+    if (playTimer) return stopPlaying();
+    const list=Array.from($('sceneTabs').children);
+    if (!list.length) return;
+    let i=list.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+    function step() { i=(i+1)%list.length; restoreView(Number(list[i].dataset.savedView)); }
+    step(); playTimer=setInterval(step,3600);
+    $('scenePlay').title=t('stop');paintIcon($('scenePlay'),'stop');
+  };
+  $('filterScenes').oninput=()=>{
+    const q=$('filterScenes').value.trim().toLowerCase();
+    for (const b of $('sceneTabs').children) b.hidden=!b.textContent.toLowerCase().includes(q);
+  };
+  $('sceneSearch').onclick=()=>{
+    const field=$('filterScenes');
+    field.hidden=!field.hidden;
+    field.value='';field.oninput();
+    if (!field.hidden) field.focus();
+  };
+  $('sceneTabs').onwheel=e=>{if(e.deltaY){e.preventDefault(); $('sceneTabs').scrollLeft+=e.deltaY;}};
+  renderer.domElement.addEventListener('pointermove',e=>{
+    if (!firstPoint || e.buttons) return;
+    const hit=pick(e); if (hit) moveTape(hit.point);
+  });
+  renderer.domElement.addEventListener('pointerdown',stopPlaying);
+}
 
 function setProgress(title, detail, fraction) {
   const loading = $('loading');
@@ -81,7 +299,14 @@ function warn(messages, diagnostics = []) {
   $('warningText').textContent = state.warnings.join('  ·  ');
 }
 function renderScene() {
-  if (state.mode === 'pen') {
+  // The horizon follows the view direction. Share its position with image export.
+  const forward = camera.getWorldDirection(new THREE.Vector3());
+  const pitch = Math.asin(THREE.MathUtils.clamp(forward.z,-1,1));
+  const horizon = camera.isPerspectiveCamera
+    ? .5 + .5 * Math.tan(pitch)/Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2))
+    : pitch < -.001 ? 0 : pitch > .001 ? 1 : .5;
+  viewport.style.setProperty('--horizon',THREE.MathUtils.clamp(horizon,0,1)*100+'%');
+  if (state.mode === 'pen' || (state.mode==='hiddenLine' && state.edgeLimit)) {
     penPass ??= new PenPass();
     penPass.render(renderer, scene, camera, state.penWeight);
   } else renderer.render(scene, camera);
@@ -94,7 +319,7 @@ function invalidate() {
     if (state.disposed) return;
     controls.update();
     renderScene();
-    drawAxes();
+
   });
 }
 function createCamera() {
@@ -122,7 +347,8 @@ function initRenderer() {
   scene.environment = pmrem.fromScene(room, .04).texture;
   room.dispose(); pmrem.dispose();
   scene.environmentIntensity = .28;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xafb4ba, .66));
+  hemi=new THREE.HemisphereLight(0xffffff,0xafb4ba,.66);scene.add(hemi);
+  setupAxes();
   sunLight = new THREE.DirectionalLight(0xffffff, 1.6);
   sunLight.position.copy(defaultSun); sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
@@ -136,16 +362,19 @@ function initRenderer() {
   grid = new THREE.GridHelper(20, 20, 0x788897, 0x627485);
   grid.rotation.x = Math.PI / 2;
   grid.material.transparent = true; grid.material.opacity = .19; grid.material.depthWrite = false;
-  scene.add(grid);
+  grid.visible=state.grid; scene.add(grid);
   resizeObserver = new ResizeObserver(resize); resizeObserver.observe(viewport);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); showError(t('contextLost')); });
   let down = null;
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, button: e.button }; });
   renderer.domElement.addEventListener('pointerup', e => {
     if (document.body.classList.contains('immersive') || !down || down.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
-    const hit = pick(e); selectRecord(hit ? state.records.find(r => r.object === hit.object) : null);
+    const hit = pick(e);
+    if (tool==='measure') {if (hit) measure(hit.point);return;}
+    if (tool!=='select') return;
+    selectRecord(hit ? state.records.find(r => r.object === hit.object) : null);
   });
-  renderer.domElement.addEventListener('dblclick', e => { const hit = pick(e); if (hit) fitBox(new THREE.Box3().setFromObject(hit.object)); });
+  renderer.domElement.addEventListener('dblclick', e => { if(tool!=='select')return;const hit = pick(e); if (hit) fitBox(new THREE.Box3().setFromObject(hit.object)); });
   resize();
 }
 function resize() {
@@ -175,7 +404,7 @@ function fitBox(box, view) {
   camera.clearViewOffset();
   const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const radius = Math.max(size.length() / 2, .01);
-  const vectors = { iso: [1, -1.3, .9], front: [0, -1, .0001], right: [1, 0, .0001], top: [0, -.0001, 1] };
+  const vectors = { iso: [1, -1.3, .9], front: [0, -1, .0001], right: [1, 0, .0001], top: [0, -.0001, 1], left:[-1,0,.0001],back:[0,1,.0001],bottom:[0,-.0001,-1] };
   const direction = view ? new THREE.Vector3(...vectors[view]).normalize()
     : camera.position.clone().sub(controls.target).normalize();
   const aspect = viewport.clientWidth / Math.max(1, viewport.clientHeight);
@@ -221,18 +450,20 @@ function refreshVisibleBounds() {
 }
 function updateVisibility() {
   for (const r of state.records) {
-    r.object.visible = r.on && r.tagPath.every(i => state.layers[i].on) && (!state.isolated || r === state.selected);
+    r.object.visible = (!materialFilter || materialList(r.originalMaterial).includes(materialFilter)) && r.on && r.tagPath.every(i => state.layers[i].on) && (!state.isolated || r === state.selected);
   }
   refreshVisibleBounds();
   if (selectionBox && state.selected) selectionBox.visible = !document.body.classList.contains('immersive') && visibleInHierarchy(state.selected.object);
   renderTree(); invalidate();
 }
 function resetVisibility() {
+  if (materialFilter) $('allMaterials').click();
   state.layers.forEach(l => l.on = l.initial);
   state.records.forEach(r => r.on = r.initial);
   state.isolated = false; $('isolate').classList.remove('active'); updateVisibility();
 }
 function showAll() {
+  if (materialFilter) $('allMaterials').click();
   state.layers.forEach(l => l.on = true); state.records.forEach(r => r.on = true);
   state.isolated = false; $('isolate').classList.remove('active'); updateVisibility(); fitAll();
 }
@@ -242,11 +473,13 @@ function selectRecord(record) {
   $('selection').hidden = !record; $('isolate').disabled = !record;
   if (record) {
     const box = new THREE.Box3().setFromObject(record.object);
-    selectionBox = new THREE.Box3Helper(box, 0x77c7b4); scene.add(selectionBox);
+    selectionBox = new THREE.Box3Helper(box, 0x005bff); scene.add(selectionBox);
     selectionBox.visible = visibleInHierarchy(record.object);
     const size = box.getSize(new THREE.Vector3()).divideScalar(state.scale);
     $('selection').textContent = t('selection', record.name, record.type, dimensions(size));
   }
+  $('entityData').textContent=record ? [$('selection').textContent,t('tag')+' · '+state.layers[record.layerIndex]?.name,
+    ...new Set(materialList(record.originalMaterial).map(m=>m.name).filter(Boolean))].join('\n') : t('noSelection');
   if (state.isolated) {
     if (!record) { state.isolated = false; $('isolate').classList.remove('active'); }
     updateVisibility();
@@ -277,26 +510,24 @@ function applyMode(mode) {
   $('displayMode').value = mode;
   viewport.dataset.mode = mode;
   $('penOptions').hidden = mode !== 'pen';
-  $('unlitSun').hidden = !['pen','flat','wire'].includes(mode);
+  for (const b of document.querySelectorAll('[data-mode-button]')) b.setAttribute('aria-pressed',b.dataset.modeButton===mode);
   const rendered = mode === 'original';
   renderer.toneMapping = rendered ? THREE.LinearToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = rendered ? 1.45 : 1;
-  scene.environmentIntensity = rendered ? .48 : .28;
-  ground.visible = !['flat','ghosted','pen'].includes(mode);
   for (const r of state.records) {
     if (!r.modes[mode]) {
       const mats = materialList(r.originalMaterial).map(source => {
-        const material = displayMaterial(r, source, mode);
+        const material = displayMaterial(r, source, mode==='hiddenLine' && state.edgeLimit?'pen':mode);
         if (material !== source) temporaryMaterials.add(material);
         return material;
       });
       r.modes[mode] = Array.isArray(r.originalMaterial) ? mats : mats[0];
     }
     r.object.material = r.modes[mode];
-    r.object.receiveShadow = r.object.isMesh && (mode === 'arctic' || (rendered && r.object.userData.attributes?.receivesShadows !== false));
+
     materialList(r.object.material).forEach(m => { m.clippingPlanes = state.section ? [clipPlane] : []; });
   }
-  renderTree(); invalidate();
+  syncEdges();syncShadows();renderTree(); invalidate();
 }
 function updateSection() {
   const axis = $('sectionAxis').value;
@@ -310,6 +541,7 @@ function updateSection() {
   for (const r of state.records) {
     materialList(r.object.material).forEach(m => { if (m) { m.clippingPlanes = state.section ? [clipPlane] : []; m.needsUpdate = true; } });
   }
+  syncEdges();
   $('sectionPanel').hidden = !state.section; $('sectionToggle').classList.toggle('active', state.section);
   invalidate();
 }
@@ -386,7 +618,8 @@ function loadSavedViews() {
   const named = (model.userData.namedViews || []).filter(usableView);
   savedViews = layouts.concat(named);
   const picker = $('savedViews');
-  picker.replaceChildren();
+  picker.replaceChildren(); $('sceneTabs').replaceChildren(); $('sceneBar').hidden=!named.length;
+  $('filterScenes').value='';
   state.savedViewIndex = -1;
   for (const [views, offset, label] of [[named, layouts.length, 'namedViews'], [layouts, 0, 'viewports']]) {
     if (!views.length) continue;
@@ -397,7 +630,11 @@ function loadSavedViews() {
       const button = document.createElement('button');
       button.dataset.savedView = offset + i;
       button.title = button.textContent = view.name || t('savedViews');
-      button.onclick = () => restoreView(offset + i);
+      button.onclick = () => {stopPlaying();restoreView(offset+i);};
+      if (views===named) {
+        const tab=button.cloneNode(true);
+        tab.onclick=button.onclick; $('sceneTabs').append(tab);
+      }
       picker.append(button);
     });
   }
@@ -408,7 +645,7 @@ function syncViewControls() {
   const title = saved ? savedViews[state.savedViewIndex].name || t('savedViews')
     : t(state.view === 'iso' ? (state.ortho ? 'parallel' : 'perspective') : state.view);
   $('viewTitle').textContent = title;
-  for (const button of $('savedViews').querySelectorAll('button')) {
+  for (const button of document.querySelectorAll('[data-saved-view]')) {
     button.setAttribute('aria-pressed', saved && Number(button.dataset.savedView) === state.savedViewIndex);
   }
   for (const b of document.querySelectorAll('[data-view]')) {
@@ -417,12 +654,14 @@ function syncViewControls() {
   }
   for (const b of document.querySelectorAll('[data-projection]'))
     b.setAttribute('aria-pressed', (b.dataset.projection === 'parallel') === state.ortho);
-  document.querySelector('.view-tabs [data-view="iso"]').textContent = (state.view === 'iso' ? title : t('perspective'));
-  controls.enableRotate = saved || state.view === 'iso';
-  controls.mouseButtons.LEFT = controls.enableRotate ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  const active=$('sceneTabs').querySelector('[aria-pressed=true]');
+  active?.scrollIntoView({block:'nearest',inline:'nearest'});
+  $('projection').setAttribute('aria-pressed',state.ortho);
+  setTool(tool);
   invalidate();
 }
 function chooseView(view) {
+  stopPlaying();
   if (state.view === 'saved') {
     resetCamera(view !== 'iso', new THREE.Vector3(0,0,1));
   }
@@ -433,26 +672,6 @@ function toggleProjection() {
   if (!state.ortho || state.view === 'saved') state.view = 'iso';
   syncViewControls();
 }
-const axisDirections = [
-  ['X', new THREE.Vector3(1,0,0), '#a53129'],
-  ['Y', new THREE.Vector3(0,1,0), '#216d41'],
-  ['Z', new THREE.Vector3(0,0,1), '#205f9a']
-];
-const axisRotation = new THREE.Quaternion(), axisVector = new THREE.Vector3();
-function drawAxes() {
-  const ctx = $('axes').getContext('2d');
-  ctx.setTransform(2,0,0,2,0,0); ctx.clearRect(0,0,72,72);
-  axisRotation.copy(camera.quaternion).invert();
-  ctx.font = 'bold 11px Segoe UI'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const [label, direction, color] of axisDirections) {
-    axisVector.copy(direction).applyQuaternion(axisRotation);
-    const x = axisVector.x, y = -axisVector.y;
-    ctx.beginPath(); ctx.moveTo(34,36); ctx.lineTo(34+22*x,36+22*y);
-    ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#e9edeb'; ctx.strokeText(label,34+29*x,36+29*y);
-    ctx.fillStyle = color; ctx.fillText(label,34+29*x,36+29*y);
-  }
-}
 function dimensions(size) {
   const v = size.clone().multiplyScalar(state.unitsPerMetre);
   return `${format(v.x)} × ${format(v.y)} × ${format(v.z)}${state.unit ? ' ' + state.unit : t('modelUnits')}`; }
@@ -462,9 +681,14 @@ const treeScroll = $('tree').parentElement;
 let treeItems = [], windowStart = -1, windowEnd = -1;
 const layerCounts = new Map();
 function renderTree() {
-  $('countHeading').textContent = t(state.tab === 'layers' ? 'countHeading' : 'typeHeading');
+  $('countHeading').textContent = t(state.tab === 'layers' ? 'countHeading' : $('sortObjects').value==='tag'?'tag':'typeHeading');
   const query = $('search').value.trim().toLocaleLowerCase();
-  const items = state.tab === 'layers' ? state.layers : state.records;
+  let items = state.tab === 'layers' ? state.layers : state.records;
+  if(state.tab==='objects' && $('sortObjects').value==='tag'){
+    items=items.slice().sort((a,b)=>state.layers[a.layerIndex].name.localeCompare(state.layers[b.layerIndex].name));
+  } else if (state.tab==='objects' && $('sortObjects').value==='name') {
+    items=items.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  }
   treeItems = query ? items.filter(item => item.name.toLocaleLowerCase().includes(query)) : items;
   $('tree').style.height = treeItems.length ? (treeItems.length * rowHeight) + 'px' : '';
   $('treeNote').textContent = t(state.tab === 'layers' ? 'layerCount' : 'objectCount', format(treeItems.length));
@@ -510,20 +734,25 @@ function renderTreeWindow(force = false) {
 
     const count = document.createElement('span'); count.className = 'tree-count';
     count.textContent = state.tab === 'layers' ? String(layerCounts.get(item.index) || 0) : item.type;
-    row.append(name, swatch, checkbox, count); segment.append(row);
+    if(state.tab==='objects' && $('sortObjects').value==='tag') count.textContent=state.layers[item.layerIndex]?.name;
+    count.title=count.textContent;
+    row.append(checkbox, name, swatch, count); segment.append(row);
     if (String(i) === focusIndex) (focused.tagName === 'INPUT' ? checkbox : name).focus({ preventScroll: true });
   }
   if (!treeItems.length) { const empty = document.createElement('p'); empty.className = 'tree-empty'; empty.textContent = state.loaded ? t('noMatches') : t('treeWaiting'); tree.append(empty); }
 
 }
 function clearModel() {
+  stopPlaying();clearTape();materialFilter=null;
+  $('materialName').textContent='';
+  $('palette').replaceChildren();
   $('metadata').textContent = t('waiting'); $('enterImmersive').disabled = true; $('openSnippet').disabled = true;
   if (document.body.classList.contains('immersive')) requestImmersive(false);
   selectRecord(null); state.isolated = false;
   const geometries = new Set(), materials = new Set(temporaryMaterials), textures = new Set();
   if (model) model.traverse(o => {
     if (o.geometry) geometries.add(o.geometry);
-    if (o.material) materialList(o.material).forEach(m => materials.add(m));
+    if (o.material && o.material!==edgeMaterial) materialList(o.material).forEach(m => materials.add(m));
   });
   state.records.forEach(r => materialList(r.originalMaterial).forEach(m => materials.add(m)));
   for (const m of materials) { for (const v of Object.values(m || {})) if (v?.isTexture) textures.add(v); m?.dispose(); }
@@ -542,6 +771,7 @@ async function loadModel(message) {
   lastLoad = message; state.filename = message.filename || t('fallbackName'); state.bytes = message.bytes || 0;
   state.loading = true; $('loading').hidden = false; $('error').hidden = true; $('warnings').hidden = true;
   document.title = state.filename;
+  $('modelName').textContent=state.filename;
   $('status').textContent = t('reading');
   setProgress(t('readFile'), t('localOnly'));
   loadTimer = setTimeout(() => {
@@ -585,7 +815,7 @@ async function loadModel(message) {
       state.records.push(record);
       for (const i of record.tagPath) layerCounts.set(i, (layerCounts.get(i) || 0) + 1);
     });
-    assignObjectColors(state.records);
+    assignObjectColors(state.records);buildPalette();
     const diagnostics = model.userData.warnings || [];
     const warnings = diagnostics.length ? [t('meshWarning')] : [];
     if (!state.records.length) {
@@ -602,6 +832,8 @@ async function loadModel(message) {
     const normalizedBox = bounds(false); ground.position.z = normalizedBox.min.z - .015; grid.position.z = ground.position.z + .005;
     let triangles = 0;
     state.records.forEach(r => { if (r.object.isMesh) triangles += (r.object.geometry.index?.count || r.object.geometry.attributes.position?.count || 0) / 3; });
+    axes.position.copy(normalizer.position);
+    buildEdges();
     if (triangles > 1500000) warnings.push(t('denseMesh'));
     $('metadata').replaceChildren();
     for (const text of [t('summary', format(state.records.length), format(state.layers.length)), t('triangles', format(Math.round(triangles))), null, `${format(state.bytes / 1048576)} MiB · SKP ${version || ''}`]) {
@@ -614,7 +846,8 @@ async function loadModel(message) {
     state.loaded = true; state.loading = false;
     applyMode(state.mode); updateSection();
     loadSavedViews();
-    chooseView('iso');
+    if (savedViews.length && model.userData.views?.some(usableView)) restoreView(0);
+    else chooseView('iso');
     if (bounds().isEmpty()) fitBox(bounds(false), 'iso');
     $('loading').hidden = true;
     $('status').textContent = t('status', format(state.records.length), format(Math.round(triangles)));
@@ -647,57 +880,66 @@ function wireEvents() {
   updatePen();
   weight.oninput = updatePen;
   weight.onchange = () => { try { localStorage.setItem('SketchUpQL.penWeight', weight.value); } catch {} };
-  function updateSun(reset = false) {
-    const azimuth = $('azimuth'), altitude = $('altitude');
-    if (reset) {
-      sunLight.position.copy(defaultSun);
-      azimuth.value = Math.round((THREE.MathUtils.radToDeg(Math.atan2(defaultSun.x,defaultSun.y)) + 360) % 360);
-      altitude.value = Math.round(THREE.MathUtils.radToDeg(Math.asin(defaultSun.z / defaultSun.length())));
-    } else {
-      const a = THREE.MathUtils.degToRad(azimuth.valueAsNumber), h = THREE.MathUtils.degToRad(altitude.valueAsNumber);
-      sunLight.position.set(Math.sin(a)*Math.cos(h), Math.cos(a)*Math.cos(h), Math.sin(h)).multiplyScalar(defaultSun.length());
-    }
-    $('azimuthValue').value = azimuth.value + '°';
-    $('altitudeValue').value = altitude.value + '°';
-    invalidate();
-  }
-  $('azimuth').oninput = $('altitude').oninput = () => updateSun();
-  $('resetSun').onclick = () => updateSun(true);
-  updateSun(true);
+  bindWorkspace();
   $('displayMode').onchange = event => applyMode(event.target.value);
   for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => chooseView(b.dataset.view);
   const menu = $('viewMenu');
-
+  const menus=document.querySelectorAll('.menubar details');
   for (const b of menu.querySelectorAll('[data-projection]')) b.onclick = () => {
     if ((b.dataset.projection === 'parallel') !== state.ortho) toggleProjection();
   };
-  let dock = 'layers';
-  function showDock(tab) {
-    dock = tab;
-    const tree = tab === 'layers' || tab === 'objects';
-    $('treePanel').hidden = !tree;
-    $('viewsPanel').hidden = tab !== 'views';
-    $('sunPanel').hidden = tab !== 'sun';
-    for (const button of document.querySelectorAll('[data-panel]')) {
-      const active = button.dataset.panel === tab;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', active);
+  function expand(tab,open,focus=false) {
+    const heading=$(tab+'Tab'),panel=$(tab+'Panel');
+    const tree=tab==='layers'||tab==='objects';
+    if (tree && open) {
+      const other=tab==='layers'?'objects':'layers';
+      if (!$(other+'Panel').hidden) expand(other,false);
+      panel.append($('treePanel'));
+      $('sortObjects').hidden=tab==='layers';
+      if (state.tab!==tab) {
+        state.tab=tab; $('search').value=''; treeScroll.scrollTop=0;
+      }
     }
-    if (tree && tab !== state.tab) {
-      state.tab = tab; treeScroll.scrollTop = 0; renderTree();
+    heading.setAttribute('aria-expanded',open);
+    panel.hidden=!open;
+    if (tree && open) renderTree();
+    if (open && focus) {
+      const scroller=heading.parentElement;
+      const rect=heading.getBoundingClientRect(),area=scroller.getBoundingClientRect();
+      if (rect.top<area.top || panel.getBoundingClientRect().bottom>area.bottom)
+        scroller.scrollTop+=rect.top-area.top;
     }
   }
-  document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => showDock(b.dataset.panel));
-  function dismissViews() {
-    showDock(state.tab);
-    if (narrow.matches) setPanel(false);
+  for (const b of document.querySelectorAll('[data-panel]')) {
+    b.onclick=()=>expand(b.dataset.panel,b.getAttribute('aria-expanded')!=='true',true);
   }
-  document.addEventListener('pointerdown', e => {
-    if (!menu.contains(e.target)) menu.open = false;
-    if (dock === 'views' && !$('sidebar').contains(e.target) && !$('toggleSidebar').contains(e.target)) dismissViews();
+  for (const b of document.querySelectorAll('[data-open]')) {
+    b.onclick=()=>{setPanel(true);expand(b.dataset.open,true,true);};
+  }
+  $('collapse').onclick=()=>document.querySelectorAll('[data-panel]').forEach(b=>expand(b.dataset.panel,false));
+  for (const b of document.querySelectorAll('[data-link]')) {
+    const target=$(b.dataset.link);
+    if (b.dataset.link==='openSnippet' && !window.chrome?.webview) b.hidden=true;
+    b.onclick=()=>target.click();
+  }
+  document.addEventListener('pointerdown',e=>{
+    for (const m of menus) if (!m.contains(e.target)) m.open=false;
+    if (narrow.matches && viewport.contains(e.target)) setPanel(false);
   });
+  for (const m of menus) {
+    m.addEventListener('click',e=>{if(e.target.closest('button'))m.open=false;});
+    m.addEventListener('toggle',()=>{
+      if (!m.open) return;
+      for (const el of menus) if (el!==m) el.open=false;
+      for (const b of m.querySelectorAll('[data-link]')) {
+        const target=$(b.dataset.link);
+        b.disabled=target.disabled;
+        b.setAttribute('aria-pressed',target.getAttribute('aria-pressed')==='true'||target.classList.contains('active'));
+      }
+    });
+  }
   syncViewControls();
-  $('fit').onclick = () => fitAll(); $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
+  $('fit').onclick = () => {stopPlaying();fitAll();}; $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
   $('sectionToggle').onclick = toggleSection; $('sectionAxis').onchange = updateSection; $('sectionSlider').oninput = updateSection;
   $('search').oninput = () => { treeScroll.scrollTop = 0; renderTree(); };
   treeScroll.addEventListener('scroll', () => renderTreeWindow(), { passive: true });
@@ -726,13 +968,11 @@ function wireEvents() {
   $('toggleSidebar').onclick = () => setPanel(document.body.classList.contains('sidebar-hidden'));
   function setLight(light) {
     document.body.classList.toggle('light', light);
-    $('theme').lastElementChild.textContent = light ? t('dark') : t('light');
+    $('theme').title = light ? t('dark') : t('light');
   }
   let theme;
   try { theme = localStorage.getItem('SketchUpQL.theme'); } catch {}
-  const preferredLight = matchMedia('(prefers-color-scheme: light)');
-  setLight(theme ? theme === 'light' : preferredLight.matches);
-  preferredLight.addEventListener('change', () => { if (!theme) setLight(preferredLight.matches); });
+  setLight(theme !== 'dark');
   $('theme').onclick = () => {
     const light = !document.body.classList.contains('light');
     theme = light ? 'light' : 'dark'; setLight(light);
@@ -751,10 +991,11 @@ function wireEvents() {
       if (e.key === 'Escape') { e.preventDefault(); requestImmersive(false); }
       return;
     }
-    if (menu.open && e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
-    if (dock === 'views' && e.key === 'Escape') {
-      dismissViews(); $(narrow.matches ? 'toggleSidebar' : state.tab + 'Tab').focus();
-      e.preventDefault(); return;
+    if (e.key==='Escape') {
+      const active=document.querySelector('.menubar details[open]');
+      if(active){active.open=false;e.preventDefault();return;}
+      if(playTimer){stopPlaying();e.preventDefault();return;}
+      if(tool!=='select'){setTool('select');e.preventDefault();return;}
     }
     if (e.key === ' ' && e.target.closest('button,summary')) return;
     const editing = e.target.closest('input,textarea,select,[contenteditable=true]');
@@ -764,6 +1005,12 @@ function wireEvents() {
       case ' ': case 'escape': e.preventDefault(); post({ type: 'close' }); break;
       case 'f11': e.preventDefault(); post({ type: 'fullscreen' }); break;
       case 'f': fitAll(); break;
+      case 'm': setTool('measure');break;
+      case 'h': setTool('pan');break;
+      case 'z': setTool('zoom');break;
+      case '5': chooseView('back');break;
+      case '6': chooseView('left');break;
+      case '7': chooseView('bottom');break;
       case 's': toggleSection(); break;
       case 'o': toggleProjection(); break;
       case 't': $('toggleSidebar').click(); break;
@@ -780,6 +1027,8 @@ function dispose() {
   state.disposed = true; loadSequence++; loadAbort?.abort(); clearTimeout(loadTimer);
   clearModel(); penPass?.dispose(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
   scene?.environment?.dispose(); ground?.geometry.dispose(); ground?.material.dispose();
+  edgeMaterial.dispose();
+  for (const axis of axes.children){axis.geometry.dispose();axis.material.dispose();}
   grid?.geometry.dispose(); grid?.material.dispose(); renderer?.dispose();
 }
 

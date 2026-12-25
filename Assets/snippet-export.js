@@ -53,8 +53,16 @@ export function wireSnippetExport(renderer, viewport, state, renderScene) {
     const ctx = canvas.getContext('2d', {alpha:false});
     const style = getComputedStyle(viewport);
     const gradient = ctx.createLinearGradient(0,0,0,h);
-    gradient.addColorStop(0,style.getPropertyValue('--viewport-top').trim());
-    gradient.addColorStop(1,style.getPropertyValue('--viewport-base').trim());
+    if (viewport.dataset.backdrop==='studio') {
+      gradient.addColorStop(0,style.getPropertyValue('--viewport-top').trim());
+      gradient.addColorStop(1,style.getPropertyValue('--viewport-base').trim());
+    } else {
+      const horizon = parseFloat(style.getPropertyValue('--horizon'))/100;
+      gradient.addColorStop(0,'#a8cee9');
+      gradient.addColorStop(horizon,'#eaf6fb');
+      gradient.addColorStop(horizon,'#d3d1bd');
+      gradient.addColorStop(1,'#eeeada');
+    }
     ctx.fillStyle = style.backgroundImage === 'none' ? style.backgroundColor : gradient;
     ctx.fillRect(0,0,w,h);
     try {

@@ -89,11 +89,19 @@ export async function startDemo() {
   scene.add(model, sun, fill, new THREE.HemisphereLight(0xffffff, 0xafb4ba, .66));
 
   const records = [];
+  const outlines = new Map();
+  const edgeMaterial = new THREE.LineBasicMaterial({color:0x26313a,toneMapped:false,transparent:true,opacity:.81});
   model.traverse(object => {
     if (!object.isMesh) return;
     const attributes = object.userData.attributes;
     object.visible = attributes.visible && attributes.tagPath.every(i => model.userData.layers[i].visible);
-    records.push({object,original:object.material,color:attributes.drawColor});
+    const c=model.userData.layers[attributes.layerIndex].color;
+    const tagColor=new THREE.Color().setRGB(c.r/255,c.g/255,c.b/255,THREE.SRGBColorSpace);
+    const geometry=object.geometry;
+    if (!outlines.has(geometry)) outlines.set(geometry,new THREE.EdgesGeometry(geometry,32));
+    const edges=new THREE.LineSegments(outlines.get(geometry),edgeMaterial);
+    object.add(edges);
+    records.push({object,edges,tagColor,original:object.material,color:attributes.drawColor});
   });
   assignObjectColors(records);
 
@@ -157,14 +165,15 @@ export async function startDemo() {
 
   function changeMode() {
     const rendered = mode.value === 'original';
-    const shadows = rendered || mode.value === 'arctic';
+    const shadows = !['flat','wire','hiddenLine','pen'].includes(mode.value);
     renderer.toneMapping = rendered ? THREE.LinearToneMapping : THREE.NeutralToneMapping;
     renderer.toneMappingExposure = rendered ? 1.45 : 1;
     scene.environmentIntensity = rendered ? .48 : .28;
     sun.castShadow = shadows;
     renderer.shadowMap.needsUpdate = shadows;
     for (const record of records) {
-      const { object, original } = record;
+      const { object, original, edges } = record;
+      edges.visible=!['pen','wire'].includes(mode.value);
       const list = value => Array.isArray(value) ? value : [value];
       if (object.material !== original) {
         for (const m of list(object.material)) if (!list(original).includes(m)) m.dispose();

@@ -1,6 +1,6 @@
 # Japanese Village
 
-[Open the interactive village](https://alazycomputer.github.io/SketchUpQL/#demo) · [Download Japanese-Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/Japanese-Village.skp)
+[Open the interactive village](https://alazycomputer.github.io/SketchUpQL/#demo) · [Download Japanese-Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.0/Japanese-Village.skp)
 
 The village is a SketchUp reconstruction of the daytime model featured in [Rhino3DQL](https://github.com/alazycomputer/Rhino3DQL). The original 3DM's visible display meshes were read with rhino3dm. Dense surfaces, particularly vegetation, were simplified with meshoptimizer. OpenSKP wrote a new SKP with native faces, reusable component definitions, placement names, tags, materials and seven saved cameras. The file preserves the miniature's footprint of approximately 230 × 195 mm. The viewer displays the equivalent dimensions in inches.
 
@@ -14,7 +14,7 @@ The conversion retained all 845 visible placements. It reduced 772,792 display t
 | River valley | Follow the mountain stream or hide the woodland tag. |
 | House and garden | Try Pen with a 0.75 px line weight. Use Clip on Y to see both floors. |
 | West gate | Change the sun direction and inspect the roof tiles. |
-| On the street | Search for Villager in Objects and isolate a part. |
+| On the street | Search for Villager in Outliner and isolate a part. |
 | Under the roof | Inspect the interior with the roof, plaster and glazing hidden. |
 | Site plan | Switch to Object colors and compare the individual buildings. |
 

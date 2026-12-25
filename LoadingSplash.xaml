@@ -4,11 +4,16 @@
             HorizontalAlignment="Center" VerticalAlignment="Center"
             TextElement.FontFamily="Segoe UI" TextElement.Foreground="#EDF2F3">
     <Viewbox Width="88" Height="72">
-      <Canvas Width="88" Height="72">
-        <Path Data="M44,2 L76,19 44,36 12,19 Z" Fill="#ABEFE2"/>
-        <Path Data="M12,24 L42,40 42,70 12,54 Z" Fill="#60CDBD"/>
-        <Path Data="M46,40 L76,24 76,54 46,70 Z" Fill="#348C8A"/>
-        <Path Data="M23,31 L23,48 34,54 34,37 Z" Fill="#203440"/>
+      <Canvas Width="74" Height="72">
+        <Path Fill="#008ED4" Data="M36 1 L65 17 55 23 36 12 17 23 7 17 Z"/>
+        <Path Fill="#07509A" Data="M5 20 L15 26 15 46 34 57 34 69 5 52 Z"/>
+        <Path Fill="#006BB6" Data="M57 26 L67 20 67 51 57 45 Z M38 57 L47 52 57 58 38 69 Z"/>
+        <Path Fill="#00B9F2" Data="M36 17 L52 26 36 35 20 26 Z"/>
+        <Path Fill="#0070BD" Data="M19 29 L34 38 34 52 19 44 Z"/>
+        <Path Fill="#08478C" Data="M38 38 L53 29 53 43 38 52 Z"/>
+        <Path Fill="#00A6E4" Data="M50 49 L56 46 71 55 65 59 Z"/>
+        <Path Fill="#004684" Data="M50 49 L65 59 65 67 50 58 Z"/>
+        <Path Fill="#0083C6" Data="M65 59 L71 55 71 63 65 67 Z"/>
       </Canvas>
     </Viewbox>
     <TextBlock Text="SketchUpQL" FontSize="24" FontWeight="SemiBold"
@@ -16,6 +21,6 @@
     <TextBlock x:Name="LoadingLabel" FontSize="13" Foreground="#B9C5C9"
                TextAlignment="Center" Margin="0,4,0,0" LineHeight="20" LineStackingStrategy="BlockLineHeight" />
     <Border Width="76" Height="2" Background="#425054" Margin="0,14,0,0">
-        <Border Width="30" Background="#76D7C7" HorizontalAlignment="Left" />
+        <Border Width="30" Background="#00AEF0" HorizontalAlignment="Left" />
     </Border>
 </StackPanel>

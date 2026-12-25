@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 72">
-  <path d="M44 2 76 19 44 36 12 19Z" fill="#abefe2"/>
-  <path d="M12 24 42 40 42 70 12 54Z" fill="#60cdbd"/>
-  <path d="M46 40 76 24 76 54 46 70Z" fill="#348c8a"/>
-  <path d="M23 31 23 48 34 54 34 37Z" fill="#203440"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 72">
+  <title>SketchUpQL — isometric Q</title>
+  <path fill="#008ED4" d="M36 1 L65 17 55 23 36 12 17 23 7 17 Z"/>
+  <path fill="#07509A" d="M5 20 L15 26 15 46 34 57 34 69 5 52 Z"/>
+  <path fill="#006BB6" d="M57 26 L67 20 67 51 57 45 Z M38 57 L47 52 57 58 38 69 Z"/>
+  <path fill="#00B9F2" d="M36 17 L52 26 36 35 20 26 Z"/>
+  <path fill="#0070BD" d="M19 29 L34 38 34 52 19 44 Z"/>
+  <path fill="#08478C" d="M38 38 L53 29 53 43 38 52 Z"/>
+  <path fill="#00A6E4" d="M50 49 L56 46 71 55 65 59 Z"/>
+  <path fill="#004684" d="M50 49 L65 59 65 67 50 58 Z"/>
+  <path fill="#0083C6" d="M65 59 L71 55 71 63 65 67 Z"/>
 </svg>

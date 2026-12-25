@@ -21,7 +21,11 @@ function connect() {
     el('displayMode').value = button.dataset.mode || 'original';
     el('displayMode').dispatchEvent(new Event('change'));
     scene.click();
-    if (frame.clientWidth > 960) el('viewsTab').click();
+    if (frame.clientWidth > 960 && el('viewsPanel').hidden) {
+      if (!el('layersPanel').hidden) el('layersTab').click();
+      el('viewsTab').click();
+      doc.querySelector('.panels').scrollTop=0;
+    }
     if (frame.clientWidth < 960 && !doc.body.classList.contains('sidebar-hidden')) el('toggleSidebar').click();
     sync();
   }
