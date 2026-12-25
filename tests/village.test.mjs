@@ -7,7 +7,12 @@ import {buildInstancedScene} from 'openskp';
 test('Japanese Village in the gallery is the complete offline sample', () => {
   const bytes = readFileSync(new URL('../Samples/Japanese-Village.skp',import.meta.url));
   const page = readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(page.includes('viewer.html?model=../Samples/Japanese-Village.skp'));
+  assert.ok(page.includes('href="Samples/Japanese-Village.skp"'));
+  assert.ok(page.includes('href="viewer.html"'));
+  const full = readFileSync(new URL('../viewer.html',import.meta.url),'utf8');
+  assert.ok(full.includes('viewer.html?model=../Samples/Japanese-Village.skp'));
+  const demo = readFileSync(new URL('../docs/village.js',import.meta.url),'utf8');
+  assert.ok(demo.includes('../Samples/Japanese-Village.skp'));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),'3fcdbef94dacd2e5216cdde131786ac244780f2b0f028d94d2e66eb337bfea23');
   const model = buildInstancedScene(bytes);
   const triangles = new Map(model.meshResources.map(r=>[r.id,r.primitives.reduce((n,p)=>n+p.indices.length/3,0)]));

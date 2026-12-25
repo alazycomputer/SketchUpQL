@@ -2,13 +2,13 @@
 
 Select a SketchUp file in Windows File Explorer and press **Space**. Orbit the model, switch scenes, hide tags or cut a section. SketchUpQL works offline without SketchUp, a login or an external converter.
 
-**[Explore Japanese Village in 3D](https://alazycomputer.github.io/SketchUpQL/)** · [Download the QuickLook plugin](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/QuickLook.Plugin.SketchUpQL_v0.1.0.qlplugin) · [Download Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/Japanese-Village.skp) · [Install](#install)
+**[Explore Japanese Village in 3D](https://alazycomputer.github.io/SketchUpQL/#demo)** · [Download the QuickLook plugin](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/QuickLook.Plugin.SketchUpQL_v0.1.0.qlplugin) · [Download Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/Japanese-Village.skp) · [Install](#install)
 
-[![Japanese Village rendered in the Windows plugin with seven saved scenes](docs/village.png)](https://alazycomputer.github.io/SketchUpQL/)
+[![Japanese Village rendered in the Windows plugin with seven saved scenes](docs/village.png)](https://alazycomputer.github.io/SketchUpQL/#demo)
 
 ## Explore Japanese Village
 
-The [live viewer](https://alazycomputer.github.io/SketchUpQL/) opens the same [9.65 MiB SketchUp model](Samples/Japanese-Village.skp) used for every village screenshot here. The model contains 845 visible placements, 80 materials and seven scenes. The browser uses the same OpenSKP reader and Three.js renderer as the plugin. Saving an image beside a model is available in the Windows plugin.
+The [live viewer](https://alazycomputer.github.io/SketchUpQL/#demo) opens the same [9.65 MiB SketchUp model](Samples/Japanese-Village.skp) used for every village screenshot here. The model contains 845 visible placements, 80 materials and seven scenes. [Open the full viewer](https://alazycomputer.github.io/SketchUpQL/viewer.html) for all seven scenes, tag visibility and clipping. The browser uses the same OpenSKP reader and Three.js renderer as the plugin. Saving an image beside a model is available in the Windows plugin.
 
 | River valley · Trace the stream down from the mountains | West gate · Adjust the sunlight on the tiled roof |
 |---|---|
@@ -61,13 +61,15 @@ On Windows with the .NET SDK, run `.\build-plugin.ps1` to package the checked-in
 ```powershell
 $package = '.\dist\QuickLook.Plugin.SketchUpQL_v0.1.0.qlplugin'
 .\tests\VerifyPackage.ps1 -Package $package
-node --test tests/saved-views.test.mjs
+node --test tests/saved-views.test.mjs tests/village.test.mjs
 dotnet run --project tests/ModelTransferTests.csproj -- tests/native-fixtures
 powershell.exe -NoProfile -STA -File tests/ViewerInteractionTests.ps1 -Model Samples/Cedar-Pavilion.skp -Package $package
 powershell.exe -NoProfile -STA -File tests/SnippetExportTests.ps1 -Model Samples/Cedar-Pavilion.skp -Package $package
 ```
 
 To reproduce the village captures, run the interaction test with **-Model Samples/Japanese-Village.skp -Showcase** and the same package argument.
+
+The GitHub Pages site runs from the repository root. After changing the embedded 3D demo, run `npm run build:demo` with dependencies installed and commit the updated `docs/village.bundle.js`. Serve the repository over local HTTP to check both `/#demo` and `/viewer.html`. Both load the same SKP from `Samples`.
 
 With dependencies restored, `node Samples/make-sample.mjs --stress` regenerates the pavilion and a 1,300-instance classic test model. The native tests unpack the package into disposable folders in `dist` and use a separate WebView2 profile.
 

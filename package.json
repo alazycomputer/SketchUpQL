@@ -3,7 +3,8 @@
   "name": "quicklook-sketchupql",
   "version": "0.1.0",
   "scripts": {
-    "build:web": "node build-web.cjs"
+    "build:web": "node build-web.cjs",
+    "build:demo": "esbuild docs/village.js --bundle --format=esm --target=es2020 --minify --outfile=docs/village.bundle.js"
   },
   "dependencies": {
     "jpeg-js": "0.4.4",

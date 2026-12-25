@@ -24,3 +24,5 @@ button[aria-pressed=true] {color:#aeffeb;background:#24534e}
 @media(max-width:1000px){footer p,small{display:none}header{gap:12px}nav{gap:16px}}
 @media(max-width:740px){header,footer{padding:9px;gap:6px}.brand{font-size:17px;gap:3px}img{width:28px}nav{gap:10px;font-size:12px}h1,nav a:first-child,nav span,footer a{display:none}.primary{padding:7px 10px}.presets{width:100%;justify-content:center;gap:3px}button{font-size:12px;padding:7px 8px}}
 @media(max-width:360px){button{font-size:11px;padding:6px 5px}img{display:none}}
+
+header .brand {font-weight:680}

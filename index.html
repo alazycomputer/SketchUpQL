@@ -3,36 +3,201 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Japanese Village in 3D · SketchUpQL</title>
-  <meta name="description" content="Explore a 3D SketchUp village with seven saved scenes. Try the offline QuickLook viewer for Windows.">
-  <meta property="og:image" content="https://alazycomputer.github.io/SketchUpQL/docs/village.png">
+  <title>SketchUpQL — Preview SketchUp files in Windows File Explorer</title>
+  <meta name="description" content="Press Space to preview SketchUp .skp models offline with QuickLook for Windows. Inspect tags, compare display modes and save views as PNG, JPEG or TIFF.">
+  <meta property="og:title" content="SketchUpQL for Windows">
+  <meta property="og:description" content="Explore SketchUp models directly from File Explorer with QuickLook.">
+  <meta property="og:image" content="https://alazycomputer.github.io/SketchUpQL/docs/media/hero-rendered.png">
   <link rel="icon" href="Assets/sketchupql-mark.svg">
-  <link rel="stylesheet" href="docs/demo.css">
-  <script src="docs/demo.js" defer></script>
+  <link rel="preload" as="font" href="docs/media/dm-sans-latin-wght-normal.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="docs/site.css">
+  <script src="docs/site.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#overview">Skip to content</a>
   <header>
-    <div class="brand"><img src="Assets/sketchupql-mark.svg" alt="">SketchUpQL</div>
-    <h1>Japanese Village <small>Interactive preview</small></h1>
-    <nav aria-label="Download and source">
-      <a href="https://github.com/alazycomputer/SketchUpQL">GitHub</a>
-      <a download href="Samples/Japanese-Village.skp">Village.skp <small>9.65 MiB</small></a>
-      <a class="primary" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/QuickLook.Plugin.SketchUpQL_v0.1.0.qlplugin">Get <span>QuickLook </span>plugin ↓</a>
-    </nav>
+    <div class="wrap bar">
+      <a class="brand" href="#overview"><img alt="" width="53" height="42" src="Assets/sketchupql-mark.svg">SketchUpQL</a>
+      <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+      </button>
+      <nav id="navigation" aria-label="Main">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#demo">Live 3D</a>
+        <a href="#features">Features</a>
+        <a href="#install">Installation</a>
+        <a href="#faq">FAQ</a>
+        <a class="github" href="https://github.com/alazycomputer/SketchUpQL">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.22.7-3.9-1.36-3.9-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.77 2.72 1.26 3.39.96.1-.75.41-1.26.74-1.55-2.57-.29-5.27-1.28-5.27-5.72 0-1.27.45-2.3 1.19-3.12-.12-.29-.52-1.47.11-3.07 0 0 .97-.31 3.19 1.19a11 11 0 0 1 5.81 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.07.74.82 1.18 1.85 1.18 3.12 0 4.45-2.7 5.42-5.28 5.71.42.36.79 1.07.79 2.16v3.16c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+    </div>
   </header>
   <main>
-    <iframe title="Interactive Japanese Village SketchUp preview" src="Assets/viewer.html?model=../Samples/Japanese-Village.skp" allowfullscreen></iframe>
+    <section class="hero" id="overview" aria-labelledby="headline">
+      <div class="wrap intro">
+        <div class="platform">
+          <svg class="solid" viewBox="0 0 20 20" aria-hidden="true"><path d="M0 0h9.3v9.3H0zm10.7 0H20v9.3h-9.3zM0 10.7h9.3V20H0zm10.7 0H20V20h-9.3z"/></svg>
+          QuickLook for Windows
+        </div>
+        <h1 id="headline">SketchUp files.<br>One keystroke.</h1>
+        <p>Select a <strong>.skp</strong> file in File Explorer and press <kbd>Space</kbd> to explore it in 3D. SketchUpQL runs offline without installing SketchUp.</p>
+        <div class="actions">
+          <a class="cta" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/QuickLook.Plugin.SketchUpQL_v0.1.0.qlplugin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.1.0
+          </a>
+          <a class="guide" href="#demo">Try it in 3D <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <div class="comparison">
+        <img src="docs/media/hero-rendered.png" alt="Japanese village with timber houses, trees and a red gate in Rendered mode" width="1678" height="1252" fetchpriority="high">
+        <img class="drawing" src="docs/media/hero-pen.png" alt="The same village as a Pen line drawing" width="1678" height="1252" fetchpriority="high">
+        <span class="mode pen">Pen</span>
+        <span class="mode render">Rendered</span>
+        <input id="split" aria-label="Compare Pen and Rendered views" type="range" min="0" max="100" value="46" aria-valuetext="46% Pen, 54% Rendered">
+        <div class="divider" aria-hidden="true"><span>
+          <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg>
+        </span></div>
+      </div>
+    </section>
+    <section class="wrap village" id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Explore the village in 3D</h2>
+      <div class="demo-frame" id="village-frame">
+        <div class="stage" id="village-stage">
+          <div class="poster">
+            <button id="launch-demo" class="cta">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+              <span>Load 3D model</span>
+            </button>
+            <p id="demo-status" role="status">Japanese Village · 9.65 MiB SKP</p>
+          </div>
+        </div>
+        <div class="demo-tools" hidden>
+          <select id="demo-mode" aria-label="Display mode">
+            <option value="original">Rendered</option>
+            <option value="flat">Material colors</option>
+            <option value="shaded">Shaded</option>
+            <option value="wire">Wireframe</option>
+            <option value="ghosted">Ghosted</option>
+            <option value="pen">Pen</option>
+            <option value="arctic">Arctic</option>
+            <option value="clay">Clay</option>
+            <option value="color">Object colors</option>
+          </select>
+          <label id="demo-weight" hidden>Line weight
+            <input type="range" min="0.5" max="2.5" step="0.05" value="1">
+            <output>1.00 px</output>
+          </label>
+          <div class="cameras">
+            <button id="home-view">Village</button>
+            <button id="aerial-view">Aerial</button>
+          </div>
+        </div>
+        <div class="zoom-tools" hidden>
+          <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+          <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="reset-view" title="Reset view" aria-label="Reset view">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+          </button>
+          <button id="expand-view" title="Full screen" aria-label="Full screen" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="demo-help" id="demo-help">Drag to orbit. Right-drag or use two fingers to pan. Click the model and scroll, or pinch to zoom.</p>
+      <div class="demo-links"><a href="viewer.html">Open the full viewer ↗</a><a href="Samples/Japanese-Village.skp" download>Download Japanese Village.skp ↓</a></div>
+    </section>
+    <section class="wrap tour" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Explore the viewer</h2>
+      <div class="showcase">
+        <button class="screen" aria-label="Enlarge the current preview" aria-haspopup="dialog">
+          <img id="preview" src="docs/valley.png" width="1414" height="871" alt="Aerial view of Japanese Village with the Tags panel open">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></span>
+        </button>
+        <div class="topics">
+          <details open name="tour" data-shot="valley" data-alt="Aerial view of Japanese Village with the Tags panel open">
+            <summary>Tags and scenes</summary>
+            <p>Search tags, hide buildings or switch between the seven scenes saved in Japanese Village. Use Objects to find individual components.</p>
+            <div class="choices" aria-label="Model navigation examples" role="group">
+              <button aria-pressed="true" data-shot="valley" data-alt="River valley and the Tags panel">Tags</button>
+              <button aria-pressed="false" data-shot="village" data-alt="Seven saved SketchUp scenes beside the main street">Scenes</button>
+              <button aria-pressed="false" data-shot="street" data-alt="Search results for the villagers in Objects">Objects</button>
+            </div>
+          </details>
+          <details name="tour" data-shot="pen" data-alt="Pen mode with the line weight set to 0.75 pixels">
+            <summary>Nine display modes</summary>
+            <p>Adjust the line weight in Pen, study form in Arctic, or use Object colors to distinguish adjacent parts.</p>
+            <div class="choices" aria-label="Display mode examples" role="group">
+              <button aria-pressed="true" data-shot="pen" data-alt="Pen linework with the line weight slider">Pen</button>
+              <button aria-pressed="false" data-shot="arctic" data-alt="White Arctic surfaces with soft shadows">Arctic</button>
+              <button aria-pressed="false" data-shot="site" data-alt="Village parts shown in distinct colors">Object colors</button>
+            </div>
+          </details>
+          <details name="tour" data-shot="gate" data-alt="Sun azimuth and altitude controls beside the rendered village">
+            <summary>Sun and shadows</summary>
+            <p>Change the sun’s azimuth and altitude to see how the light falls across a façade. Reset the direction to return to the default lighting.</p>
+          </details>
+          <details name="tour" data-shot="section" data-alt="A Y-axis section revealing the two floors of a house">
+            <summary>Clipping and isolation</summary>
+            <p>Slide a section plane along X, Y or Z to look inside. Select an object and press <kbd>I</kbd> to inspect it on its own.</p>
+            <div class="choices" aria-label="Inspection examples" role="group">
+              <button aria-pressed="true" data-shot="section" data-alt="Section through the village house">Clip</button>
+              <button aria-pressed="false" data-shot="isolation" data-alt="An isolated gate component with its bounding box">Isolate</button>
+            </div>
+          </details>
+          <details name="tour" data-export="docs/media/hero-rendered.png" data-alt="The exported village viewport with the controls hidden">
+            <summary>Immersive view and export</summary>
+            <p>Fill the screen with the model. Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to save a PNG, JPEG or TIFF beside the original file at up to 3× the viewport resolution.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+    <section id="install" aria-labelledby="install-title">
+      <div class="wrap setup">
+        <div>
+          <h2 id="install-title">Install SketchUpQL</h2>
+          <p>For Windows 10 and 11 with <a href="https://github.com/QL-Win/QuickLook/releases/latest">QuickLook</a>.</p>
+          <a class="cta" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/QuickLook.Plugin.SketchUpQL_v0.1.0.qlplugin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download .qlplugin
+          </a>
+        </div>
+        <ol>
+          <li>Start QuickLook. In File Explorer, select the downloaded <strong>.qlplugin</strong> file and press <kbd>Space</kbd>.</li>
+          <li>Choose <strong>Install</strong>, then quit and restart QuickLook.</li>
+          <li>Select a <strong>.skp</strong> file and press <kbd>Space</kbd> to preview it. <a href="Samples/Japanese-Village.skp" download="Japanese-Village.skp">Try Japanese Village</a>.</li>
+        </ol>
+      </div>
+    </section>
+    <section id="faq" class="wrap faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div>
+        <details><summary>Do I need SketchUp installed?</summary>
+          <p>No. SketchUpQL includes OpenSKP and reads local files offline. You’ll need .NET Framework 4.8 or later, WebView2 Evergreen Runtime and a graphics driver with WebGL 2 support.</p>
+        </details>
+        <details><summary>Does the preview change my model?</summary>
+          <p>SketchUpQL reads the model locally. Changing visibility or lighting only affects the preview. Save image creates a separate file with the model name and a timestamp.</p>
+        </details>
+        <details><summary>What do saved scenes restore?</summary>
+          <p>Choose a scene to restore its camera and saved tag visibility. In Japanese Village, try <strong>Under the roof</strong> to see inside. SketchUp styles, annotations and native section planes aren’t reproduced.</p>
+        </details>
+        <details><summary>Which files can I preview?</summary>
+          <p>SketchUpQL reads classic and modern <strong>.skp</strong> files up to 512 MiB. Testing included samples from SketchUp 2017, 2020, 2025 and 2026. Complex models may need more memory. <a href="https://github.com/alazycomputer/SketchUpQL#file-support">See file support and shortcuts</a>.</p>
+        </details>
+      </div>
+    </section>
   </main>
   <footer>
-    <div class="presets" aria-label="Guided views">
-      <button data-scene="Village" disabled>Village</button>
-      <button data-scene="River valley" disabled>Valley</button>
-      <button data-scene="House and garden" data-mode="pen" disabled>Pen drawing</button>
-      <button data-scene="West gate" disabled>Gate</button>
-      <button data-scene="Site plan" data-mode="color" disabled>Plan</button>
+    <div class="wrap">
+      <p>SketchUpQL · An independent, open-source QuickLook plugin</p>
+      <a href="https://github.com/alazycomputer/SketchUpQL/releases">Releases</a>
+      <a href="https://github.com/alazycomputer/SketchUpQL/issues">Report an issue</a>
+      <a href="https://github.com/alazycomputer/SketchUpQL/blob/main/LICENSE">GPL-3.0</a>
     </div>
-    <p>Drag to orbit &nbsp; · &nbsp; Right-drag to pan &nbsp; · &nbsp; Scroll to zoom</p>
-    <a href="https://github.com/alazycomputer/SketchUpQL#install">Install on Windows ↗</a>
   </footer>
+  <dialog aria-label="Full-size preview">
+    <button aria-label="Close full-size preview">×</button>
+    <img alt="">
+  </dialog>
 </body>
 </html>

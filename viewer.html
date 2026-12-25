@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Japanese Village in 3D · SketchUpQL</title>
+  <meta name="description" content="Explore a 3D SketchUp village with seven saved scenes. Try the offline QuickLook viewer for Windows.">
+  <meta property="og:image" content="https://alazycomputer.github.io/SketchUpQL/docs/village.png">
+  <link rel="icon" href="Assets/sketchupql-mark.svg">
+  <link rel="stylesheet" href="docs/demo.css">
+  <script src="docs/demo.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./" aria-label="SketchUpQL home"><img src="Assets/sketchupql-mark.svg" alt="">SketchUpQL</a>
+    <h1>Japanese Village <small>Interactive preview</small></h1>
+    <nav aria-label="Download and source">
+      <a href="https://github.com/alazycomputer/SketchUpQL">GitHub</a>
+      <a download href="Samples/Japanese-Village.skp">Village.skp <small>9.65 MiB</small></a>
+      <a class="primary" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.1.0/QuickLook.Plugin.SketchUpQL_v0.1.0.qlplugin">Get <span>QuickLook </span>plugin ↓</a>
+    </nav>
+  </header>
+  <main>
+    <iframe title="Interactive Japanese Village SketchUp preview" src="Assets/viewer.html?model=../Samples/Japanese-Village.skp" allowfullscreen></iframe>
+  </main>
+  <footer>
+    <div class="presets" aria-label="Guided views">
+      <button data-scene="Village" disabled>Village</button>
+      <button data-scene="River valley" disabled>Valley</button>
+      <button data-scene="House and garden" data-mode="pen" disabled>Pen drawing</button>
+      <button data-scene="West gate" disabled>Gate</button>
+      <button data-scene="Site plan" data-mode="color" disabled>Plan</button>
+    </div>
+    <p>Drag to orbit &nbsp; · &nbsp; Right-drag to pan &nbsp; · &nbsp; Scroll to zoom</p>
+    <a href="https://github.com/alazycomputer/SketchUpQL#install">Install on Windows ↗</a>
+  </footer>
+</body>
+</html>
