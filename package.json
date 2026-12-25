@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "name": "quicklook-sketchupql",
+  "version": "0.1.0",
+  "scripts": {
+    "build:web": "node build-web.cjs"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "openskp": "1.11.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11"
+  }
+}

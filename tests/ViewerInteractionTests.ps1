@@ -1,0 +1,184 @@
+﻿param(
+    [Parameter(Mandatory=$true)][string]$Model,
+    [Parameter(Mandatory=$true)][string]$Package,
+    [switch]$ExpectDecoderDetails,
+    [switch]$Showcase,
+    [switch]$RenderOnly
+)
+# Run with Windows PowerShell -STA with a large model to exercise the virtualized tree.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework,WindowsBase,System.Web.Extensions,System.IO.Compression.FileSystem
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$qa = Join-Path $root ('dist\qa-' + [Guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($qa) | Out-Null
+$plugin = (Resolve-Path -LiteralPath $Package).Path
+[IO.Compression.ZipFile]::ExtractToDirectory($plugin,$qa)
+$env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $qa 'browser-data'
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--enable-unsafe-swiftshader'
+[void][Reflection.Assembly]::LoadFrom((Join-Path $root 'lib\QuickLook.Common.dll'))
+foreach($dll in @('Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','QuickLook.Plugin.SketchUpQL.dll')) {
+    $assembly = [Reflection.Assembly]::LoadFrom((Join-Path $qa $dll))
+}
+$flags = [Reflection.BindingFlags]'Instance,NonPublic'
+$static = [Reflection.BindingFlags]'Static,NonPublic'
+$type = $assembly.GetType('QuickLook.Plugin.SketchUpQL.SketchUpPreview',$true)
+$lang = $assembly.GetType('QuickLook.Plugin.SketchUpQL.PreviewLanguage',$true)
+# Direct the test instance's settings into the disposable package extraction.
+$lang.GetField('Folder',$static).SetValue($null,$qa)
+$lang.GetField('SettingsFile',$static).SetValue($null,(Join-Path $qa 'language.txt'))
+$setLanguage = $lang.GetMethod('SetPreference',$static)
+[void]$setLanguage.Invoke($null,@('en'))
+function Pump {
+    $frame = New-Object Windows.Threading.DispatcherFrame
+    $frameTimer = New-Object Windows.Threading.DispatcherTimer
+    $frameTimer.Interval = [TimeSpan]::FromMilliseconds(80)
+    $frameTimer.Add_Tick({ $frameTimer.Stop(); $frame.Continue = $false })
+    $frameTimer.Start()
+    [Windows.Threading.Dispatcher]::PushFrame($frame)
+}
+function Evaluate([string]$expression) {
+    $op = $web.CoreWebView2.ExecuteScriptAsync($expression)
+    while (-not $op.IsCompleted) { Pump }
+    $op.GetAwaiter().GetResult()
+}
+function WaitForModel {
+    $deadline = [DateTime]::UtcNow.AddSeconds(150)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        Pump
+        $script:web = $type.GetField('web',$flags).GetValue($preview)
+        if ($web -and $web.CoreWebView2) {
+            $failure = Evaluate "document.getElementById('error')?.hidden === false ? document.getElementById('error').textContent : null"
+            if ($failure -and $failure -ne "null") { throw $failure }
+        }
+        if ($web -and $web.CoreWebView2) {
+            $count = Evaluate "window.__sketchupViewer?.state.loaded ? __sketchupViewer.state.records.length : 0"
+            if ([int]$count -gt 0) { return [int]$count }
+        }
+    }
+    throw 'Timed out waiting for geometry in the packaged viewer'
+}
+$path = (Resolve-Path -LiteralPath $Model).Path
+$preview = [Activator]::CreateInstance($type,@($path.PSObject.BaseObject))
+$window = New-Object Windows.Window
+$window.Width=1120; $window.Height=760; $window.Left=-2000; $window.Top=0; $window.ShowInTaskbar=$false; $window.ShowActivated=$false
+$window.Content=$preview
+if ($Showcase) { $window.Width=1430; $window.Height=910 }
+try {
+    $window.Show()
+    $objectCount = WaitForModel
+    function Check([string]$expression) {
+        $result = Evaluate $expression
+        if ($result -ne 'true') { throw "Check failed ($result): $expression" }
+    }
+    function WaitFor([string]$expression) {
+        $until = [DateTime]::UtcNow.AddSeconds(10)
+        do {
+            Pump
+            if ((Evaluate $expression) -eq 'true') { return }
+        } while ([DateTime]::UtcNow -lt $until)
+        throw "Timed out: $expression"
+    }
+    [void](Evaluate "window.el=id=>document.getElementById(id);window.s=__sketchupViewer.state;window.list=el('tree').parentElement")
+    function SaveCapture([string]$name) {
+        1..5 | ForEach-Object { Pump }
+        $out = Join-Path $qa ($name + '.png')
+        $stream = [IO.File]::Create($out)
+        try {
+            $op = $web.CoreWebView2.CapturePreviewAsync([Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat]::Png,$stream)
+            while (-not $op.IsCompleted) { Pump }
+            [void]$op.GetAwaiter().GetResult()
+        } finally { $stream.Dispose() }
+        Write-Host $out
+    }
+    $pluginType = $assembly.GetType('QuickLook.Plugin.SketchUpQL.Plugin',$true)
+    $probe = [Activator]::CreateInstance($pluginType)
+    if (!$probe.CanHandle('example.SKP') -or $probe.CanHandle('example.3dm')) {throw 'Wrong file handler'}
+    Write-Host (Evaluate "[el('metadata').innerText,el('savedViews').innerText,el('decoderMessages').textContent.slice(0,200),s.records.filter(r=>r.object.visible).length]")
+    Check "s.loaded && s.records.some(r=>r.object.visible) && s.layers.length>0"
+    Check "performance.getEntriesByType('resource').every(r=>r.name.startsWith(location.origin+'/') || r.name.startsWith('data:') || r.name.startsWith('blob:'))"
+    SaveCapture 'preview'
+    if ($Showcase) {
+        Check "s.records.length===845 && el('decoderDetails').hidden && el('savedViews').querySelectorAll('button').length===8"
+        [void](Evaluate "window.pickScene=name=>Array.from(el('savedViews').querySelectorAll('button')).find(b=>b.textContent===name).click();window.setMode=name=>{el('displayMode').value=name;el('displayMode').dispatchEvent(new Event('change'))}; el('viewsTab').click(); pickScene('Village')")
+        Check "s.ortho && s.view==='saved'"
+        SaveCapture 'village'
+        [void](Evaluate "pickScene('River valley');el('layersTab').click()")
+        SaveCapture 'valley'
+        [void](Evaluate "pickScene('House and garden');setMode('pen');el('penWeight').value='.75';el('penWeight').dispatchEvent(new Event('input'));el('viewsTab').click()")
+        SaveCapture 'pen'
+        [void](Evaluate "pickScene('West gate');setMode('original');el('sunTab').click()")
+        SaveCapture 'gate'
+        [void](Evaluate "pickScene('Under the roof');setMode('arctic');el('layersTab').click()")
+        Check "s.layers.filter(l=>!l.on).length===3"
+        SaveCapture 'arctic'
+        [void](Evaluate "pickScene('Site plan');setMode('color');el('viewsTab').click()")
+        Check "s.layers.filter(l=>!l.on).length===2"
+        SaveCapture 'site'
+        [void](Evaluate "pickScene('On the street');setMode('original');el('objectsTab').click();el('search').value='Villager';el('search').dispatchEvent(new Event('input'))")
+        SaveCapture 'street'
+        [void](Evaluate "pickScene('House and garden');el('sectionToggle').click();el('sectionAxis').value='Y';el('sectionAxis').dispatchEvent(new Event('change'));el('sectionSlider').value=-29;el('sectionSlider').dispatchEvent(new Event('input'));el('viewsTab').click()")
+        SaveCapture 'section'
+        [void](Evaluate "el('sectionToggle').click();pickScene('Village');el('objectsTab').click();el('search').value='West gate';el('search').dispatchEvent(new Event('input'));el('tree').querySelector('button').click();el('isolate').click();el('fit').click()")
+        Check "s.isolated && s.records.filter(r=>r.object.visible).length===1"
+        SaveCapture 'isolation'
+        return
+    }
+    if ($RenderOnly) { return }
+    [void](Evaluate "document.querySelector('[data-view=iso]').click();el('sectionToggle').click();el('sectionAxis').value='Z';el('sectionAxis').dispatchEvent(new Event('change'))")
+    Check "s.section && s.view==='iso'"
+    [void](Evaluate "el('sectionToggle').click();el('sunTab').click();el('azimuth').value='113';el('azimuth').dispatchEvent(new Event('input'))")
+    Check "!s.section && el('azimuthValue').value.startsWith('113')"
+    foreach ($mode in 'flat','shaded','wire','ghosted','pen','arctic','clay','color','original') {
+        [void](Evaluate "el('displayMode').value='$mode';el('displayMode').dispatchEvent(new Event('change'))")
+        Pump
+        Check "s.mode==='$mode' && s.records.every(r=>r.object.material===r.modes[s.mode])"
+    }
+    [void](Evaluate "el('viewsTab').click();el('savedViews').querySelector('button')?.click()")
+    Check "!el('savedViews').querySelector('button') || s.view==='saved'"
+    if ((Split-Path $path -Leaf) -eq 'Cedar-Pavilion.skp') {
+        Check "s.records.length===112 && el('savedViews').querySelectorAll('button').length===5"
+        [void](Evaluate "window.sceneByName=name=>Array.from(el('savedViews').querySelectorAll('button')).find(b=>b.textContent===name).click();sceneByName('Open roof')")
+        Check "!s.layers.find(l=>l.name==='Roof').on && s.records.filter(r=>r.object.visible).length===86"
+        SaveCapture 'open-roof'
+        [void](Evaluate "sceneByName('Plan')")
+        Check "s.ortho && __sketchupViewer.camera.isOrthographicCamera"
+        SaveCapture 'plan'
+        [void](Evaluate "sceneByName('Saved camera')")
+        Check "!s.ortho && s.layers.find(l=>l.name==='Roof').on"
+    }
+    [void](Evaluate "el('layersTab').click();el('showAll').click();el('tree').querySelector('input').click()")
+    Check "!s.layers[0].on && s.records.every(r=>!r.tagPath.includes(0)||!r.object.visible)"
+    [void](Evaluate "el('showAll').click();window.fullBounds=el('liveBounds').textContent;el('objectsTab').click();list.scrollTop=list.scrollHeight")
+    WaitFor "!!el('tree').querySelector('[data-index=' + CSS.escape(String(s.records.length-1)) + ']')"
+    Check "el('tree').querySelectorAll('.tree-row').length < 100"
+    [void](Evaluate "el('tree').lastElementChild.lastElementChild.querySelector('button').click();el('isolate').click();")
+    Check "s.isolated && s.selected === s.records.at(-1) && s.records.filter(r=>r.object.visible).length === 1"
+    [void](Evaluate "el('tree').lastElementChild.lastElementChild.previousElementSibling.querySelector('button').click()")
+    Check "s.selected === s.records.at(-2) && s.selected.object.visible && el('liveBounds').textContent === 'Visible bounds: ' + el('selection').textContent.split(' · Bounds ').at(-1)"
+    [void](Evaluate "el('tree').lastElementChild.lastElementChild.previousElementSibling.querySelector('input').click()")
+    Check "el('liveBounds').textContent.includes('No visible geometry')"
+    [void](Evaluate "el('showAll').click()")
+    Check "el('liveBounds').textContent === fullBounds"
+    [void](Evaluate "el('search').value=s.records.at(-1).name;el('search').dispatchEvent(new Event('input'))")
+    Check "list.scrollTop === 0 && el('tree').querySelector('.tree-name').textContent.toLowerCase().includes(el('search').value.toLowerCase())"
+    [void](Evaluate "el('search').value='';el('search').dispatchEvent(new Event('input'))")
+    if ($ExpectDecoderDetails) {
+        Check "!el('decoderDetails').hidden && el('decoderMessages').children.length > 0"
+        Write-Host (Evaluate "el('decoderMessages').textContent.slice(0,400)")
+    }
+    [void](Evaluate "window.savedCamera=__sketchupViewer.camera;window.savedSelected=s.selected;el('enterImmersive').click()")
+    WaitFor "document.body.classList.contains('immersive')"
+    $full = $type.GetField('immersiveWindow',$flags).GetValue($preview)
+    if ($full.WindowStyle -ne 'None' -or $full.ResizeMode -ne 'NoResize') { throw 'Native window frame is visible' }
+    Check "innerWidth === screen.width && innerHeight === screen.height"
+    Check "Array.from(document.querySelectorAll('button,input,select,summary,canvas')).filter(e=>e.getClientRects().length).every(e=>e===el('exitImmersive')||e===el('viewport').firstElementChild) && el('exitImmersive').getClientRects().length === 1"
+    [void](Evaluate "el('exitImmersive').click()")
+    WaitFor "!document.body.classList.contains('immersive') && el('enterImmersive').getClientRects().length === 1"
+    Check "savedCamera === __sketchupViewer.camera && savedSelected === s.selected && s.loaded"
+    if ($type.GetField('immersiveWindow',$flags).GetValue($preview) -or !$preview.Children.Contains($web)) { throw 'Preview did not return to its owner' }
+    [void](Evaluate "el('enterImmersive').click()")
+    WaitFor "document.body.classList.contains('immersive')"
+    [void](Evaluate "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
+    WaitFor "!document.body.classList.contains('immersive') && savedCamera === __sketchupViewer.camera"
+    Write-Host "PASS $($objectCount) objects, bounded row count, last-row isolation, live dimensions, monitor-sized immersive view and preserved preview."
+} finally { $preview.Dispose(); $window.Close() }

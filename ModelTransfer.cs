@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace QuickLook.Plugin.SketchUpQL
+{
+    // Transport only: no WPF/WebView2 dependency, so this code can be exercised separately.
+    internal sealed class ModelTransfer : IDisposable
+    {
+        public const int ChunkBytes = 384 * 1024;
+        public const long MaximumBytes = 512L * 1024 * 1024;
+        private readonly FileStream stream;
+        private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
+        private long nextOffset;
+        private bool reading;
+        private volatile bool disposed;
+        public string Id { get; private set; }
+        public long Length { get; private set; }
+
+        public ModelTransfer(string path, string id)
+        {
+            Id = id;
+            stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, 65536, true);
+            Length = stream.Length;
+            if (Length == 0 || Length > MaximumBytes)
+            {
+                stream.Dispose();
+                throw new IOException(PreviewLanguage.EmptyOrLarge);
+            }
+        }
+
+        public async Task<ModelChunk> ReadNextAsync(long offset)
+        {
+            if (disposed) throw new ObjectDisposedException("ModelTransfer");
+            if (reading) throw new InvalidOperationException(PreviewLanguage.ChunkBusy);
+            if (offset != nextOffset) throw new InvalidDataException(PreviewLanguage.WrongOrder);
+            if (offset >= Length) throw new InvalidDataException(PreviewLanguage.AlreadyComplete);
+            reading = true;
+            CancellationToken ct = cancellation.Token;
+            try
+            {
+                if (stream.Length != Length) throw new IOException(PreviewLanguage.FileChanged);
+                int wanted = (int)Math.Min(ChunkBytes, Length - offset);
+                byte[] buffer = new byte[wanted];
+                int received = 0;
+                while (received < wanted)
+                {
+                    int count = await stream.ReadAsync(buffer, received, wanted - received, ct).ConfigureAwait(false);
+                    if (count == 0) throw new EndOfStreamException(PreviewLanguage.ReadIncomplete);
+                    received += count;
+                }
+                ct.ThrowIfCancellationRequested();
+                nextOffset += received;
+                return new ModelChunk {
+                    type = "modelChunk", transferId = Id, offset = offset, total = Length,
+                    base64 = Convert.ToBase64String(buffer), done = nextOffset == Length
+                };
+            }
+            finally { reading = false; }
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            cancellation.Cancel();
+            stream.Dispose();
+            cancellation.Dispose();
+        }
+    }
+
+    internal sealed class ModelChunk
+    {
+        public string type;
+        public string transferId;
+        public long offset;
+        public long total;
+        public string base64;
+        public bool done;
+    }
+}

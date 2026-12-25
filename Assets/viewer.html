@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>SketchUp SKP Preview</title>
+    <link rel="stylesheet" href="viewer.css?v=0.1.0">
+    <script type="module" src="viewer.bundle.js?v=0.1.0">
+    </script>
+  </head>
+  <body>
+    <div id="loading" role="status" aria-labelledby="loadingBrand loadingLabel" aria-describedby="loadingDetail">
+      <div class="splash">
+        <img src="sketchupql-mark.svg" width="88" height="72" alt="">
+        <strong id="loadingBrand">SketchUpQL</strong>
+        <span id="loadingLabel" data-i18n="loading">Loading</span>
+        <div class="loading-track" aria-hidden="true"><span></span></div>
+        <span id="loadingDetail" class="visually-hidden" data-i18n="init">Starting the local renderer…</span>
+      </div>
+    </div>
+    <header>
+      <label class="modes">
+        <span class="cube" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span data-i18n="displayMode">Display mode</span>
+        <select id="displayMode">
+          <option value="original" data-i18n="rendered">Rendered</option>
+          <option value="flat" data-i18n="materialColors">Material colors</option>
+          <option value="shaded" data-i18n="shaded">Shaded</option>
+          <option value="wire" data-i18n="wire">Wireframe</option>
+          <option value="ghosted" data-i18n="ghosted">Ghosted</option>
+          <option value="pen" data-i18n="pen">Pen</option>
+          <option value="arctic" data-i18n="arctic">Arctic</option>
+          <option value="clay" data-i18n="clay">Clay</option>
+          <option value="color" data-i18n="objectColors">Object colors</option>
+        </select>
+      </label>
+      <label for="penWeight" id="penOptions" class="range-control" hidden>
+        <span data-i18n="lineWeight">Line weight</span>
+        <input id="penWeight" type="range" min="0.50" max="2.50" step="0.05" value="1.00">
+        <output for="penWeight" id="penValue">1.00 px</output>
+      </label>
+      <button id="fit" data-i18n-title="fitTip">
+        <span aria-hidden="true" class="glyph">&#xE9A6;</span>
+        <span data-i18n="fit">Zoom extents</span>
+      </button>
+      <button id="enterImmersive" disabled data-i18n-title="immersive">
+        <span aria-hidden="true" class="glyph">&#xE740;</span>
+        <span data-i18n="immersive">Immersive view</span>
+      </button>
+      <button id="openSnippet" disabled data-i18n-title="snippetTip">
+        <span class="glyph" aria-hidden="true">&#xE722;</span>
+        <span data-i18n="saveImage">Save image</span>
+      </button>
+      <div class="preferences">
+        <button id="toggleSidebar" data-i18n-title="panelTip">
+          <span aria-hidden="true" class="glyph">&#xE8A0;</span>
+          <span data-i18n="panel">Panel</span>
+        </button>
+        <button id="theme" data-i18n-title="themeTip">
+          <span aria-hidden="true" class="glyph">&#xE793;</span>
+          <span data-i18n="light">Light</span>
+        </button>
+        <select id="language" aria-label="Language (changing reloads the preview)" data-i18n-aria-label="language" title="Language (changing reloads the preview)" data-i18n-title="language">
+          <option value="auto" data-i18n="system">System default</option>
+          <option value="en">English</option>
+          <option value="zh-CN">简体中文</option>
+        </select>
+      </div>
+    </header>
+    <dialog id="snippetDialog" aria-labelledby="snippetTitle">
+      <form id="snippetForm">
+        <h2 id="snippetTitle" data-i18n="saveImage">Save image</h2>
+        <p id="snippetDestination"></p>
+        <label><span data-i18n="snippetFormat">Format</span>
+          <select id="snippetFormat"><option value="png">PNG</option><option value="jpg">JPEG</option><option value="tiff">TIFF</option></select>
+        </label>
+        <label><span data-i18n="snippetResolution">Resolution</span>
+          <select id="snippetScale"><option value="0.5"></option><option value="1" selected></option><option value="2"></option><option value="3"></option></select>
+        </label>
+        <div id="jpegSettings" hidden>
+          <label for="jpegQuality"><span data-i18n="jpegQuality">JPEG quality</span>
+            <span><input id="jpegQuality" type="range" min="10" max="100" value="92"><output for="jpegQuality" id="jpegValue">92%</output></span>
+          </label>
+        </div>
+        <p role="status" id="snippetStatus"></p>
+        <div class="snippet-actions"><button type="button" id="closeSnippet" data-i18n="snippetClose">Close</button>
+          <button type="submit" id="saveSnippet" data-i18n="snippetSave">Save</button></div>
+      </form>
+    </dialog>
+    <main>
+      <div class="drawing">
+        <section id="viewport" data-i18n-aria-label="viewport">
+          <button id="exitImmersive" data-i18n="exitImmersive">Exit immersive view</button>
+          <details id="viewMenu">
+            <summary>
+              <span id="viewTitle">Perspective</span>
+            </summary>
+            <div class="view-commands">
+              <div class="menu-heading" data-i18n="projectionLabel">Projection</div>
+              <button data-projection="perspective" data-i18n="perspective">Perspective</button>
+              <button data-projection="parallel" data-i18n="parallel">Parallel</button>
+              <div class="menu-heading" data-i18n="setView">Set view</div>
+              <button data-view="iso" data-i18n="perspective">Perspective</button>
+              <button data-view="top" data-i18n="top">Top</button>
+              <button data-view="front" data-i18n="front">Front</button>
+              <button data-view="right" data-i18n="right">Right</button>
+            </div>
+          </details>
+          <canvas id="axes" width="144" height="144" aria-hidden="true">
+          </canvas>
+          <div class="viewport-bottom">
+            <div id="selection" hidden>
+            </div>
+            <div id="sectionPanel" hidden>
+              <label data-i18n="axis">Clipping axis</label>
+              <select id="sectionAxis" aria-label="Clipping axis" data-i18n-aria-label="axis">
+                <option>X</option>
+                <option>Y</option>
+                <option>Z</option>
+              </select>
+              <input id="sectionSlider" aria-label="Clipping position" data-i18n-aria-label="position" type="range" min="-100" max="100" value="0">
+              <span data-i18n="uncapped">Uncapped</span>
+            </div>
+          </div>
+          <div id="error" class="overlay" hidden>
+            <div class="error-card">
+              <span class="error-sign">!</span>
+              <h2 id="errorTitle" data-i18n="unavailable">Unable to preview this model</h2>
+              <p id="errorDetail">
+              </p>
+              <button id="retry" data-i18n="retry">Reload</button>
+            </div>
+          </div>
+        </section>
+        <nav class="view-tabs" data-i18n-aria-label="views">
+          <button data-view="iso" data-i18n="perspective" data-i18n-title="isoTip" class="active">Perspective</button>
+          <button data-view="top" data-i18n="top" data-i18n-title="topTip">Top</button>
+          <button data-view="front" data-i18n="front" data-i18n-title="frontTip">Front</button>
+          <button data-view="right" data-i18n="right" data-i18n-title="rightTip">Right</button>
+        </nav>
+      </div>
+      <aside id="sidebar">
+        <nav class="tabs" data-i18n-aria-label="panel">
+          <button id="layersTab" data-panel="layers" aria-pressed="true" class="active" data-i18n="layers">Tags</button>
+          <button id="objectsTab" data-panel="objects" aria-pressed="false" data-i18n="objects">Objects</button>
+          <button id="viewsTab" data-panel="views" aria-pressed="false" data-i18n="namedViews">Named views</button>
+          <button id="sunTab" data-panel="sun" aria-pressed="false" data-i18n="sun">Sun</button>
+        </nav>
+        <div id="treePanel">
+          <input id="search" type="search" placeholder="Find tags or objects…" data-i18n-placeholder="search" aria-label="Find tags or objects" data-i18n-aria-label="searchLabel">
+          <div class="tree-scroll">
+            <div class="columns">
+              <span data-i18n="nameHeading">Name</span>
+              <span data-i18n="colorHeading">Color</span>
+              <span data-i18n="onHeading">On</span>
+              <span id="countHeading" data-i18n="countHeading">Count</span>
+            </div>
+            <div id="tree" role="tree">
+            </div>
+          </div>
+          <div class="tree-footer">
+            <span id="treeNote"></span>
+            <button id="resetVisibility" data-i18n-title="restoreTip" data-i18n="restore">Restore</button>
+          </div>
+        </div>
+        <section id="viewsPanel" class="dock-page" hidden>
+          <div id="savedViews"></div>
+        </section>
+        <section id="sunPanel" class="dock-page" hidden>
+          <label for="azimuth" class="sun-range" data-i18n-title="azimuthTip"><span data-i18n="azimuth">Azimuth</span><output for="azimuth" id="azimuthValue"></output>
+            <input id="azimuth" type="range" min="0" max="360" step="1" value="219">
+          </label>
+          <label for="altitude" class="sun-range"><span data-i18n="altitude">Altitude</span><output for="altitude" id="altitudeValue"></output>
+            <input id="altitude" type="range" min="1" max="90" step="1" value="51">
+          </label>
+          <button id="resetSun" data-i18n="resetSun">Reset direction</button>
+          <p id="unlitSun" data-i18n="unlitSun" hidden>Choose a shaded display mode to see the sun.</p>
+        </section>
+        <details open class="model-info">
+          <summary data-i18n="modelInfo">Model info</summary>
+          <div id="metadata" data-i18n="waiting">Waiting for model</div>
+        </details>
+      </aside>
+    </main>
+    <div id="warnings" hidden>
+      <button id="closeWarnings" title="Dismiss warning" data-i18n-title="dismiss">×</button>
+      <details id="decoderDetails" hidden>
+        <summary data-i18n="decoderDetails">Decoder details</summary>
+        <ul id="decoderMessages"></ul>
+      </details>
+      <span id="warningText">
+      </span>
+    </div>
+    <footer>
+      <span id="status" data-i18n="initialStatus">
+      </span>
+      <div class="toggles">
+        <button id="grid" data-i18n-title="gridTip" class="active">
+          <span aria-hidden="true" class="glyph">&#xE80A;</span>
+          <span data-i18n="grid">Grid</span>
+        </button>
+        <button id="sectionToggle" data-i18n-title="sectionTip">
+          <span aria-hidden="true" class="glyph">&#xE8C6;</span>
+          <span data-i18n="section">Clip</span>
+        </button>
+        <button id="isolate" data-i18n-title="isolateTip" disabled>
+          <span data-i18n="isolate">Isolate</span>
+        </button>
+        <button id="showAll" data-i18n-title="showAllTip">
+          <span data-i18n="showAll">Show all</span>
+        </button>
+      </div>
+    </footer>
+  </body>
+</html>
