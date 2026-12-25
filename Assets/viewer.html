@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
     <title>SketchUp SKP Preview</title>
-    <link rel="stylesheet" href="viewer.css?v=0.2.0">
-    <script type="module" src="viewer.bundle.js?v=0.2.0">
+    <link rel="stylesheet" href="viewer.css?v=0.2.1">
+    <script type="module" src="viewer.bundle.js?v=0.2.1">
     </script>
   </head>
   <body>
@@ -51,7 +51,7 @@
           <button id="pan" data-icon="pan" data-i18n-title="pan" data-tool></button>
           <button id="zoom" data-icon="zoom" data-i18n-title="zoom" data-tool></button>
           <button id="fit" data-icon="fit" data-i18n-title="fitTip" ></button><i></i>
-          <button data-icon="ghosted" data-mode-button="ghosted" data-i18n-title="ghosted"></button>
+          <button data-icon="ghosted" id="xrayToggle" data-i18n-title="ghosted"></button>
           <button data-icon="wire" data-mode-button="wire" data-i18n-title="wire"></button>
           <button data-icon="hiddenLine" data-mode-button="hiddenLine" data-i18n-title="hiddenLine"></button>
           <button data-icon="shaded" data-mode-button="shaded" data-i18n-title="shaded"></button>
@@ -139,25 +139,33 @@
           <button class="tray-heading" id="materialsTab" data-panel="materials" data-i18n="materials" aria-expanded="false" aria-controls="materialsPanel"></button>
           <section id="materialsPanel" class="dock-page" hidden><p data-i18n="lookup"></p><button id="allMaterials" data-i18n="all"></button><span id="materialName"></span><div id="palette"></div></section>
           <button class="tray-heading" id="stylesTab" data-panel="styles" data-i18n="styles" aria-expanded="true" aria-controls="stylesPanel"></button>
-          <section id="stylesPanel" class="dock-page"><div class="style-select"><select id="displayMode" data-i18n-aria-label="styleLabel">
-            <option value="original" data-i18n="rendered"></option>
-            <option value="flat" data-i18n="materialColors"></option>
-            <option value="shaded" data-i18n="shaded"></option>
-            <option value="wire" data-i18n="wire"></option>
-            <option value="ghosted" data-i18n="ghosted"></option>
-            <option value="pen" data-i18n="pen"></option>
-            <option value="arctic" data-i18n="arctic"></option>
-            <option value="clay" data-i18n="clay"></option>
-            <option value="color" data-i18n="objectColors"></option>
-            <option value="hiddenLine" data-i18n="hiddenLine"></option>
-            <option value="mono" data-i18n="mono"></option>
-            <option value="byTag" data-i18n="byTag"></option>
-          </select></div>
-          <div class="style-grid"><button data-icon="original" data-mode-button="original" data-i18n-title="rendered"></button><button data-icon="flat" data-mode-button="flat" data-i18n-title="materialColors"></button><button data-icon="shaded" data-mode-button="shaded" data-i18n-title="shaded"></button><button data-icon="wire" data-mode-button="wire" data-i18n-title="wire"></button><button data-icon="ghosted" data-mode-button="ghosted" data-i18n-title="ghosted"></button><button data-icon="pen" data-mode-button="pen" data-i18n-title="pen"></button><button data-icon="arctic" data-mode-button="arctic" data-i18n-title="arctic"></button><button data-icon="clay" data-mode-button="clay" data-i18n-title="clay"></button><button data-icon="color" data-mode-button="color" data-i18n-title="objectColors"></button><button data-icon="hiddenLine" data-mode-button="hiddenLine" data-i18n-title="hiddenLine"></button><button data-icon="mono" data-mode-button="mono" data-i18n-title="mono"></button><button data-icon="byTag" data-mode-button="byTag" data-i18n-title="byTag"></button></div>
-          <div class="style-row"><label><input id="edges" type="checkbox" checked><span data-i18n="edges"></span></label><select id="backdrop" data-i18n-aria-label="background"><option value="sky" data-i18n="sky"></option><option value="studio" data-i18n="studio"></option><option value="white" data-i18n="white"></option></select></div>
-          <label for="penWeight" id="penOptions" class="range-control" hidden><span data-i18n="lineWeight"></span><input id="penWeight" type="range" min="0.50" max="2.50" step="0.05" value="1.00"><output for="penWeight" id="penValue"></output></label></section>
+          <section id="stylesPanel" class="dock-page">
+            <label class="style-select"><span data-i18n="styleLabel"></span>
+              <select id="displayMode">
+                <option value="wire" data-i18n="wire"></option>
+                <option value="hiddenLine" data-i18n="hiddenLine"></option>
+                <option value="shaded" data-i18n="shaded"></option>
+                <option value="original" data-i18n="rendered" selected></option>
+                <option value="mono" data-i18n="mono"></option>
+              </select>
+            </label>
+            <div class="style-grid">
+              <button data-icon="wire" data-mode-button="wire" data-i18n-title="wire"></button>
+              <button data-icon="hiddenLine" data-mode-button="hiddenLine" data-i18n-title="hiddenLine"></button>
+              <button data-icon="shaded" data-mode-button="shaded" data-i18n-title="shaded"></button>
+              <button data-icon="original" data-mode-button="original" data-i18n-title="rendered"></button>
+              <button data-icon="mono" data-mode-button="mono" data-i18n-title="mono"></button>
+            </div>
+            <div class="style-options">
+              <label><input id="edges" type="checkbox" checked><span data-i18n="edges"></span></label>
+              <label><input id="xray" type="checkbox"><span data-i18n="ghosted"></span></label>
+            </div>
+            <label class="style-row"><span data-i18n="background"></span>
+              <select id="backdrop"><option value="sky" data-i18n="sky"></option><option value="studio" data-i18n="studio"></option><option value="white" data-i18n="white"></option></select>
+            </label>
+          </section>
           <button class="tray-heading" id="layersTab" data-panel="layers" data-i18n="layers" aria-expanded="true" aria-controls="layersPanel"></button>
-          <section id="layersPanel" class="dock-page"><div id="treePanel">
+          <section id="layersPanel" class="dock-page"><label class="tag-option"><input id="colorByTag" type="checkbox"><span data-i18n="byTag"></span></label><div id="treePanel">
           <select id="sortObjects" hidden><option value="model" data-i18n="structure"></option><option value="name" data-i18n="byName"></option><option value="tag" data-i18n="byLayer"></option></select><input id="search" type="search" placeholder="Find tags or objects…" data-i18n-placeholder="search" aria-label="Find tags or objects" data-i18n-aria-label="searchLabel">
           <div class="tree-scroll">
             <div class="columns">

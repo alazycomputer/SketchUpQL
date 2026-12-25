@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { readSketchUp } from './skp-reader.js';
 import { usableView } from './saved-views.js';
-import { PenPass } from './pen-pass.js';
+import { HiddenLinePass } from './hidden-line-pass.js';
 import { wireSnippetExport } from './snippet-export.js';
 import { displayMaterial } from './display-materials.js';
 import { readHostModel, acceptHostTransfer } from './host-transfer.js';
@@ -16,8 +16,8 @@ const $ = id => document.getElementById(id);
 const post = data => window.chrome?.webview?.postMessage(data);
 const state = { records: [], layers: [], selected: null, mode: 'original', tab: 'layers', isolated: false,
   section: false, sectionAxis: 'X', scale: 1, unit: '', unitsPerMetre: 1, loading: false, loaded: false, warnings: [],
-  filename: '', bytes: 0, disposed: false, grid: false, penWeight: 1, savedViewIndex: -1, ortho: false, view: 'iso' };
-let savedViews = [], penPass;
+  filename: '', bytes: 0, disposed: false, grid: false, xray: false, colorByTag: false, savedViewIndex: -1, ortho: false, view: 'iso' };
+let savedViews = [], hiddenLinePass;
 let sunLight;
 const defaultSun = new THREE.Vector3(-8,-10,16);
 let renderer, scene, camera, controls, model, normalizer, ground, grid, selectionBox;
@@ -64,10 +64,9 @@ function buildEdges() {
   }
 }
 function syncEdges() {
-  const forced = state.mode === 'hiddenLine';
-  const canShow = !['wire','pen'].includes(state.mode);
-  const show = forced ? !state.edgeLimit : $('edges').checked && canShow;
-  $('edges').disabled = forced || !canShow;
+  const forced = state.mode === 'hiddenLine' || state.mode === 'wire';
+  const show = forced ? !state.edgeLimit : $('edges').checked;
+  $('edges').disabled = forced;
   $('edgesToggle').disabled = $('edges').disabled;
   $('edgesToggle').setAttribute('aria-pressed',show);
   for (const r of state.records) if (r.edges) r.edges.visible = show;
@@ -166,7 +165,7 @@ function syncShadows() {
   sunLight.position.setLength(defaultSun.length());
   const daylight=sunLight.position.z>0;
   $('night').hidden=daylight;
-  const lit=!['wire','hiddenLine','pen','flat'].includes(state.mode);
+  const lit=!['wire','hiddenLine'].includes(state.mode);
   const shadows=$('shadows').checked && daylight && lit;
   $('shadowToggle').setAttribute('aria-pressed',$('shadows').checked);
   $('unlitSun').hidden=lit;
@@ -188,6 +187,15 @@ function bindWorkspace() {
   for (const b of document.querySelectorAll('[data-icon]')) paintIcon(b,b.dataset.icon);
   for (const b of document.querySelectorAll('[data-tool]')) b.onclick=()=>setTool(b.id);
   for (const b of document.querySelectorAll('[data-mode-button]')) b.onclick=()=>applyMode(b.dataset.modeButton);
+  $('xrayToggle').onclick=()=>$('xray').click();
+  $('xray').onchange=()=>{
+    state.xray=$('xray').checked;
+    applyMode(state.mode);
+  };
+  $('colorByTag').onchange=()=>{
+    state.colorByTag=$('colorByTag').checked;
+    applyMode(state.colorByTag && !['shaded','original'].includes(state.mode) ? 'original' : state.mode);
+  };
   $('edgesToggle').onclick=()=>$('edges').click();
   $('edges').onchange=syncEdges;
   $('shadowToggle').onclick=()=>$('shadows').click();
@@ -306,9 +314,9 @@ function renderScene() {
     ? .5 + .5 * Math.tan(pitch)/Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2))
     : pitch < -.001 ? 0 : pitch > .001 ? 1 : .5;
   viewport.style.setProperty('--horizon',THREE.MathUtils.clamp(horizon,0,1)*100+'%');
-  if (state.mode === 'pen' || (state.mode==='hiddenLine' && state.edgeLimit)) {
-    penPass ??= new PenPass();
-    penPass.render(renderer, scene, camera, state.penWeight);
+  if (state.mode==='hiddenLine' && state.edgeLimit) {
+    hiddenLinePass ??= new HiddenLinePass();
+    hiddenLinePass.render(renderer, scene, camera);
   } else renderer.render(scene, camera);
 }
 function invalidate() {
@@ -488,46 +496,45 @@ function selectRecord(record) {
   renderTree(); invalidate();
 }
 function materialList(material) { return Array.isArray(material) ? material : [material]; }
-function assignObjectColors(records) {
-  // SketchUp IDs and occurrence order are stable when reopening the same document.
-  // Include an occurrence suffix so copies of a block can receive separate colors.
-  const occurrences = new Map();
-  const ordered = records.map((record, index) => {
-    const id = record.object.userData.attributes?.id || `${record.type}:${record.name}:${index}`;
-    const occurrence = occurrences.get(id) || 0;
-    occurrences.set(id, occurrence + 1);
-    return { record, key: `${id}:${occurrence}` };
-  }).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-  ordered.forEach(({ record }, index) => {
-    // Golden-angle hue spacing spreads consecutive objects across the color wheel.
-    const hue = (0.57 + index * 0.618033988749895) % 1;
-    const lightness = [0.53, 0.61, 0.47][Math.floor(index / 12) % 3];
-    record.autoColor = new THREE.Color().setHSL(hue, 0.62, lightness, THREE.SRGBColorSpace);
-  });
-}
 function applyMode(mode) {
+  if (!['original','shaded','hiddenLine','mono','wire'].includes(mode)) return;
   state.mode = mode;
   $('displayMode').value = mode;
   viewport.dataset.mode = mode;
-  $('penOptions').hidden = mode !== 'pen';
   for (const b of document.querySelectorAll('[data-mode-button]')) b.setAttribute('aria-pressed',b.dataset.modeButton===mode);
-  const rendered = mode === 'original';
+
+  const depthPass = mode==='hiddenLine' && state.edgeLimit;
+  const xrayAvailable = mode!=='wire' && !depthPass;
+  const xray = xrayAvailable && state.xray;
+  $('xray').disabled = $('xrayToggle').disabled = !xrayAvailable;
+  $('xrayToggle').setAttribute('aria-pressed',xray);
+  const byTag = state.colorByTag && ['shaded','original'].includes(mode);
+  const surface = depthPass ? 'normalDepth' : byTag ? 'byTag' : mode;
+  const key = xray ? surface+'-xray' : surface;
+  const rendered = surface === 'original';
   renderer.toneMapping = rendered ? THREE.LinearToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = rendered ? 1.45 : 1;
   for (const r of state.records) {
-    if (!r.modes[mode]) {
+    if (!r.modes[key]) {
       const mats = materialList(r.originalMaterial).map(source => {
-        const material = displayMaterial(r, source, mode==='hiddenLine' && state.edgeLimit?'pen':mode);
+        let material = displayMaterial(r, source, surface);
+        if (xray && r.object.isMesh) {
+          if (material === source) material = source.clone();
+          material.opacity *= .32;
+          material.transparent = true;
+          material.depthWrite = false;
+        }
+        // Prefer the extracted edges to the triangle diagonals of a mesh.
+        if (mode==='wire' && !state.edgeLimit && r.edges) material.visible=false;
         if (material !== source) temporaryMaterials.add(material);
         return material;
       });
-      r.modes[mode] = Array.isArray(r.originalMaterial) ? mats : mats[0];
+      r.modes[key] = Array.isArray(r.originalMaterial) ? mats : mats[0];
     }
-    r.object.material = r.modes[mode];
-
+    r.object.material = r.modes[key];
     materialList(r.object.material).forEach(m => { m.clippingPlanes = state.section ? [clipPlane] : []; });
   }
-  syncEdges();syncShadows();renderTree(); invalidate();
+  syncEdges();syncShadows();renderTree();invalidate();
 }
 function updateSection() {
   const axis = $('sectionAxis').value;
@@ -719,8 +726,8 @@ function renderTreeWindow(force = false) {
     checkbox.addEventListener('change', () => { item.on = checkbox.checked; updateVisibility(); });
     const swatch = document.createElement('span'); swatch.className = 'swatch';
     const color = item.color;
-    swatch.style.background = state.mode === 'color' && state.tab === 'objects' && item.autoColor
-      ? '#' + item.autoColor.getHexString()
+    swatch.style.background = state.colorByTag && state.tab === 'objects' && item.tagColor
+      ? '#' + item.tagColor.getHexString()
       : color ? `rgb(${color.r},${color.g},${color.b})` : '#8e9bad';
     const name = document.createElement('button'); name.className = 'tree-name'; name.textContent = item.name;
     name.title = item.name;
@@ -815,7 +822,7 @@ async function loadModel(message) {
       state.records.push(record);
       for (const i of record.tagPath) layerCounts.set(i, (layerCounts.get(i) || 0) + 1);
     });
-    assignObjectColors(state.records);buildPalette();
+    buildPalette();
     const diagnostics = model.userData.warnings || [];
     const warnings = diagnostics.length ? [t('meshWarning')] : [];
     if (!state.records.length) {
@@ -867,19 +874,6 @@ async function loadModel(message) {
 
 function wireEvents() {
   wireSnippetExport(renderer, viewport, state, renderScene);
-  const weight = $('penWeight');
-  try {
-    const last = Number(localStorage.getItem('SketchUpQL.penWeight'));
-    if (last >= Number(weight.min) && last <= Number(weight.max)) weight.value = last;
-  } catch {}
-  function updatePen() {
-    state.penWeight = weight.valueAsNumber;
-    $('penValue').value = state.penWeight.toFixed(2) + ' px';
-    invalidate();
-  }
-  updatePen();
-  weight.oninput = updatePen;
-  weight.onchange = () => { try { localStorage.setItem('SketchUpQL.penWeight', weight.value); } catch {} };
   bindWorkspace();
   $('displayMode').onchange = event => applyMode(event.target.value);
   for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => chooseView(b.dataset.view);
@@ -1015,7 +1009,7 @@ function wireEvents() {
       case 'o': toggleProjection(); break;
       case 't': $('toggleSidebar').click(); break;
       case 'w': applyMode(state.mode === 'wire' ? 'original' : 'wire'); break;
-      case 'c': applyMode(state.mode === 'color' ? 'original' : 'color'); break;
+      case 'c': $('colorByTag').click(); break;
       case 'i': $('isolate').click(); break;
       case '1': case '2': case '3': case '4': chooseView(['iso','front','right','top'][Number(e.key) - 1]); break;
     }
@@ -1025,7 +1019,7 @@ function wireEvents() {
 function dispose() {
   if (state.disposed) return;
   state.disposed = true; loadSequence++; loadAbort?.abort(); clearTimeout(loadTimer);
-  clearModel(); penPass?.dispose(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
+  clearModel(); hiddenLinePass?.dispose(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
   scene?.environment?.dispose(); ground?.geometry.dispose(); ground?.material.dispose();
   edgeMaterial.dispose();
   for (const axis of axes.children){axis.geometry.dispose();axis.material.dispose();}

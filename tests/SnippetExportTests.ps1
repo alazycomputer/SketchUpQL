@@ -91,8 +91,8 @@ try {
     $jpegLow=Export 'jpg' '2' 20
     $jpegHigh=Export 'jpg' '2' 95
     if ((Get-Item -LiteralPath $jpegHigh).Length -le (Get-Item -LiteralPath $jpegLow).Length){throw 'JPEG quality did not change encoding'}
-    [void](Evaluate "el('closeSnippet').click();set('displayMode','pen')")
-    $pen=Export 'png' '2' 92
+    [void](Evaluate "el('closeSnippet').click();set('displayMode','hiddenLine')")
+    $hiddenLine=Export 'png' '2' 92
     $small=Export 'png' '0.5' 92
     $large=Export 'png' '3' 92
     # Simulate a model folder becoming unavailable after preview opens.
@@ -110,7 +110,7 @@ try {
     } finally { $modelField.SetValue($preview,$path) }
     $retry=Export 'png' '0.5' 92
     [void](Evaluate "el('closeSnippet').click()")
-    if ((Evaluate "s.mode==='pen' && !el('snippetDialog').open") -ne 'true'){throw 'Preview did not resume'}
+    if ((Evaluate "s.mode==='hiddenLine' && !el('snippetDialog').open") -ne 'true'){throw 'Preview did not resume'}
     $modelHash = (Get-FileHash -LiteralPath $Model).Hash
     if((Get-FileHash -LiteralPath $path).Hash -ne $modelHash){throw 'Export changed the source model'}
     if((Get-ChildItem -LiteralPath $qa -Filter '*.tmp').Count){throw 'Partial output remained'}

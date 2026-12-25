@@ -1,15 +1,15 @@
 const comparison = document.querySelector('.comparison');
 const slider = document.querySelector('#split');
-const pen = comparison.querySelector('.pen');
-const rendered = comparison.querySelector('.render');
+const hiddenLine = comparison.querySelector('.hidden-line');
+const textures = comparison.querySelector('.textures');
 
 function compareModes() {
   const percent = slider.valueAsNumber;
   comparison.style.setProperty('--split', percent + '%');
-  slider.setAttribute('aria-valuetext', percent + '% Pen, ' + (100 - percent) + '% Rendered');
+  slider.setAttribute('aria-valuetext', percent + '% Hidden Line, ' + (100 - percent) + '% Shaded with Textures');
   const divider = comparison.clientWidth * percent / 100;
-  pen.style.visibility = divider < pen.offsetLeft + pen.offsetWidth + 8 ? 'hidden' : 'visible';
-  rendered.style.visibility = divider > rendered.offsetLeft - 8 ? 'hidden' : 'visible';
+  hiddenLine.style.visibility = divider < hiddenLine.offsetLeft + hiddenLine.offsetWidth + 8 ? 'hidden' : 'visible';
+  textures.style.visibility = divider > textures.offsetLeft - 8 ? 'hidden' : 'visible';
 }
 slider.addEventListener('input', compareModes);
 new ResizeObserver(compareModes).observe(comparison);
@@ -40,7 +40,7 @@ async function loadVillage() {
   launch.disabled = true;
   launch.querySelector('span').textContent = 'Loading village…';
   try {
-    const { startDemo } = await import('./village.bundle.js');
+    const { startDemo } = await import('./village.bundle.js?v=0.2.1');
     await startDemo();
   } catch (error) {
     console.error(error);

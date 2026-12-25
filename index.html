@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>SketchUpQL — Preview SketchUp files in Windows File Explorer</title>
-  <meta name="description" content="Press Space to preview SketchUp .skp models offline with QuickLook for Windows. Inspect tags, compare display modes and save views as PNG, JPEG or TIFF.">
+  <meta name="description" content="Press Space to preview SketchUp .skp models offline with QuickLook for Windows. Inspect tags, compare face styles and save views as PNG, JPEG or TIFF.">
   <meta property="og:title" content="SketchUpQL for Windows">
   <meta property="og:description" content="Explore SketchUp models directly from File Explorer with QuickLook.">
-  <meta property="og:image" content="https://alazycomputer.github.io/SketchUpQL/docs/media/hero-rendered.png">
+  <meta property="og:image" content="https://alazycomputer.github.io/SketchUpQL/docs/media/hero-textures.png">
   <link rel="icon" href="Assets/sketchupql-mark.svg">
   <link rel="preload" as="font" href="docs/media/dm-sans-latin-wght-normal.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="docs/site.css">
-  <script src="docs/site.js" defer></script>
+  <link rel="stylesheet" href="docs/site.css?v=0.2.1">
+  <script src="docs/site.js?v=0.2.1" defer></script>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -44,18 +44,18 @@
         <h1 id="headline">SketchUp files.<br>One keystroke.</h1>
         <p>Select a <strong>.skp</strong> file in File Explorer and press <kbd>Space</kbd> to explore it in 3D. SketchUpQL runs offline without installing SketchUp.</p>
         <div class="actions">
-          <a class="cta" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.0/QuickLook.Plugin.SketchUpQL_v0.2.0.qlplugin">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.2.0
+          <a class="cta" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.1/QuickLook.Plugin.SketchUpQL_v0.2.1.qlplugin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.2.1
           </a>
           <a class="guide" href="#demo">Try it in 3D <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <div class="comparison">
-        <img src="docs/media/hero-rendered.png" alt="Japanese village with timber houses, trees and a red gate in Rendered mode" width="1676" height="1252" fetchpriority="high">
-        <img class="drawing" src="docs/media/hero-pen.png" alt="The same village as a Pen line drawing" width="1676" height="1252" fetchpriority="high">
-        <span class="mode pen">Pen</span>
-        <span class="mode render">Rendered</span>
-        <input id="split" aria-label="Compare Pen and Rendered views" type="range" min="0" max="100" value="46" aria-valuetext="46% Pen, 54% Rendered">
+        <img src="docs/media/hero-textures.png" alt="Timber houses, trees and a red gate in Japanese Village, shown in Shaded with Textures" width="1676" height="1252" fetchpriority="high">
+        <img class="drawing" src="docs/media/hero-hidden-line.png" alt="The same village in Hidden Line" width="1676" height="1252" fetchpriority="high">
+        <span class="mode hidden-line">Hidden Line</span>
+        <span class="mode textures">Shaded with Textures</span>
+        <input id="split" aria-label="Compare Hidden Line and Shaded with Textures" type="range" min="0" max="100" value="46" aria-valuetext="46% Hidden Line, 54% Shaded with Textures">
         <div class="divider" aria-hidden="true"><span>
           <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg>
         </span></div>
@@ -74,24 +74,15 @@
           </div>
         </div>
         <div class="demo-tools" hidden>
-          <select id="demo-mode" aria-label="Display mode">
+          <select id="demo-mode" aria-label="Style">
             <option value="original">Shaded with Textures</option>
-            <option value="flat">Material colors</option>
             <option value="shaded">Shaded</option>
             <option value="wire">Wireframe</option>
-            <option value="ghosted">X-Ray</option>
             <option value="hiddenLine">Hidden Line</option>
             <option value="mono">Monochrome</option>
+            <option value="ghosted">X-Ray</option>
             <option value="byTag">Color by Tag</option>
-            <option value="pen">Pen</option>
-            <option value="arctic">Arctic</option>
-            <option value="clay">Clay</option>
-            <option value="color">Object colors</option>
           </select>
-          <label id="demo-weight" hidden>Line weight
-            <input type="range" min="0.5" max="2.5" step="0.05" value="1">
-            <output>1.00 px</output>
-          </label>
           <div class="cameras">
             <button id="home-view">Village</button>
             <button id="aerial-view">Aerial</button>
@@ -128,13 +119,13 @@
               <button aria-pressed="false" data-shot="street" data-alt="Search results for the villagers in Outliner">Outliner</button>
             </div>
           </details>
-          <details name="tour" data-shot="pen" data-alt="Pen mode with the line weight set to 0.75 pixels">
-            <summary>Twelve display styles</summary>
-            <p>Choose Hidden Line, X-Ray or Monochrome in the Styles tray. Toggle edges, group parts by tag color or adjust Pen line weight.</p>
-            <div class="choices" aria-label="Display mode examples" role="group">
-              <button aria-pressed="true" data-shot="pen" data-alt="Pen linework with the line weight slider">Pen</button>
-              <button aria-pressed="false" data-shot="arctic" data-alt="White Arctic surfaces with soft shadows">Arctic</button>
-              <button aria-pressed="false" data-shot="site" data-alt="Village parts shown in distinct colors">Object colors</button>
+          <details name="tour" data-shot="hidden-line" data-alt="House and garden with visible edges in Hidden Line">
+            <summary>Face styles and edges</summary>
+            <p>Follow the rooflines in Hidden Line or inspect the interior in Monochrome. Turn on Color by Tag to see which parts share a tag.</p>
+            <div class="choices" aria-label="Style examples" role="group">
+              <button aria-pressed="true" data-shot="hidden-line" data-alt="House and garden with visible edges in Hidden Line">Hidden Line</button>
+              <button aria-pressed="false" data-shot="monochrome" data-alt="Interior in Monochrome with the roof hidden">Monochrome</button>
+              <button aria-pressed="false" data-shot="by-tag" data-alt="Site plan showing the colors assigned to tags">Color by Tag</button>
             </div>
           </details>
           <details name="tour" data-shot="gate" data-alt="Sun azimuth and altitude controls beside the rendered village">
@@ -149,7 +140,7 @@
               <button aria-pressed="false" data-shot="isolation" data-alt="An isolated gate component with its bounding box">Isolate</button>
             </div>
           </details>
-          <details name="tour" data-export="docs/media/hero-rendered.png" data-alt="The exported village viewport with the controls hidden">
+          <details name="tour" data-export="docs/media/hero-textures.png" data-alt="The exported village viewport with the controls hidden">
             <summary>Immersive view and export</summary>
             <p>Fill the screen with the model. Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to save a PNG, JPEG or TIFF beside the original file at up to 3× the viewport resolution.</p>
           </details>
@@ -161,7 +152,7 @@
         <div>
           <h2 id="install-title">Install SketchUpQL</h2>
           <p>For Windows 10 and 11 with <a href="https://github.com/QL-Win/QuickLook/releases/latest">QuickLook</a>.</p>
-          <a class="cta" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.0/QuickLook.Plugin.SketchUpQL_v0.2.0.qlplugin">
+          <a class="cta" href="https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.1/QuickLook.Plugin.SketchUpQL_v0.2.1.qlplugin">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download .qlplugin
           </a>
         </div>

@@ -46,9 +46,9 @@ main {display:flex;flex:1;min-height:0;position:relative}
 #savedViews h3 {margin:6px 0 3px;color:var(--muted);font-size:11px;font-weight:600}
 #savedViews h3:not(:first-child) {border-top:1px solid var(--line);padding-top:8px}
 #savedViews button {display:block;width:100%;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:5px 8px}
-.range-control {display:inline-flex;align-items:center;gap:5px;margin-right:6px;font-size:12px}
-.range-control input {width:72px}
-.range-control output {min-width:48px}
+
+
+
 input[type="range"] {accent-color:var(--accent)}
 output {font-variant-numeric:tabular-nums;color:var(--muted)}
 
@@ -149,7 +149,7 @@ header {border-bottom:1px solid var(--line);z-index:6}
 #sceneTabs button:hover {background:var(--selected)}
 #viewport {--horizon:50%;background:linear-gradient(#a8cee9,#eaf6fb var(--horizon),#d3d1bd var(--horizon),#eeeada)}
 #viewport[data-backdrop=studio] {background:linear-gradient(var(--viewport-top),var(--viewport-base))}
-#viewport:is([data-mode=arctic],[data-mode=hiddenLine],[data-backdrop=white]) {background:#fff}
+#viewport:is([data-mode=hiddenLine],[data-backdrop=white]) {background:#fff}
 
 .viewport-bottom {left:8px}
 aside {width:var(--tray);display:flex;flex-direction:column;min-height:0;border-left:5px double var(--line);background:var(--panel)}
@@ -167,13 +167,18 @@ aside {width:var(--tray);display:flex;flex-direction:column;min-height:0;border-
 .dock-page label {display:flex;align-items:center;gap:5px}
 .dock-page :is(select,input) {min-width:0;accent-color:var(--accent)}
 .dock-page select {width:100%}
-.style-grid {display:grid;grid-template-columns:repeat(6,1fr);padding:5px 0;gap:2px}
+.style-select {justify-content:space-between}
+.style-select #displayMode {width:69%}
+.style-options {display:flex;gap:20px;margin:0 0 7px}
+.tag-option {margin:5px 8px 0}
+.style-grid {display:grid;grid-template-columns:repeat(5,1fr);padding:7px 0;gap:4px}
 .style-grid button {background:var(--field);border-color:var(--line)}
-.style-grid button svg {width:25px;height:25px}
+.style-grid button svg {width:28px;height:28px}
+.dock-page label:has(input:disabled) {opacity:.55}
 .style-row {justify-content:space-between;gap:8px}
 .style-row select {max-width:60%}
-.range-control {margin-top:6px}
-.range-control input,.sun-range input {flex:1}
+
+.sun-range input {flex:1}
 #sunMode {margin-block:7px}
 .sun-range {margin:4px 0}
 .sun-range span {width:54px}

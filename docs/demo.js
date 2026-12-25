@@ -9,17 +9,17 @@ function connect() {
   const model = frame.contentWindow.__sketchupViewer;
   if (!model) return;
   el('openSnippet').hidden = true; // Saving beside a local model requires the native host.
-  if (!navigator.userAgent.includes('Windows')) {
-    for (const glyph of doc.querySelectorAll('.glyph')) glyph.hidden = true;
-  }
   function choose(button) {
     const scene = Array.from(el('savedViews').querySelectorAll('button')).find(x=>x.textContent===button.dataset.scene);
     if (!scene) return;
     if (model.state.section) el('sectionToggle').click();
     el('resetVisibility').click();
     el('resetSun').click();
-    el('displayMode').value = button.dataset.mode || 'original';
+    const byTag = button.dataset.mode === 'byTag';
+    el('displayMode').value = byTag ? 'original' : button.dataset.mode || 'original';
     el('displayMode').dispatchEvent(new Event('change'));
+    if (el('xray').checked) el('xray').click();
+    if (el('colorByTag').checked !== byTag) el('colorByTag').click();
     scene.click();
     if (frame.clientWidth > 960 && el('viewsPanel').hidden) {
       if (!el('layersPanel').hidden) el('layersTab').click();
@@ -30,7 +30,13 @@ function connect() {
     sync();
   }
   function sync() {
-    for (const b of buttons) b.setAttribute('aria-pressed', String(el('viewTitle').textContent===b.dataset.scene && model.state.mode===(b.dataset.mode || 'original')));
+    const {colorByTag, xray, mode} = model.state;
+    for (const b of buttons) {
+      const byTag = b.dataset.mode === 'byTag';
+      const style = byTag ? 'original' : b.dataset.mode || 'original';
+      const active = el('viewTitle').textContent === b.dataset.scene && !xray && colorByTag === byTag && mode === style;
+      b.setAttribute('aria-pressed', String(active));
+    }
   }
   function ready() {
     if (!model.state.loaded || !el('savedViews').querySelector('button')) return;
@@ -39,8 +45,10 @@ function connect() {
       button.disabled = false;
       button.onclick = () => choose(button);
     }
-    el('displayMode').addEventListener('change',sync);
-    new MutationObserver(sync).observe(el('viewTitle'),{childList:true});
+    for (const id of ['displayMode','colorByTag','xray']) el(id).addEventListener('change',sync);
+    const activeView = new MutationObserver(sync);
+    activeView.observe(el('viewTitle'),{childList:true});
+    activeView.observe(el('viewport'),{attributes:true,attributeFilter:['data-mode']});
     choose(buttons[0]);
   }
   const observer = new MutationObserver(ready);

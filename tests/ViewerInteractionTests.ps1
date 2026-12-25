@@ -104,17 +104,17 @@ try {
         SaveCapture 'village'
         [void](Evaluate "pickScene('River valley');tray('layers')")
         SaveCapture 'valley'
-        [void](Evaluate "pickScene('House and garden');setMode('pen');el('penWeight').value='.75';el('penWeight').dispatchEvent(new Event('input'));tray('styles')")
-        SaveCapture 'pen'
+        [void](Evaluate "pickScene('House and garden');setMode('hiddenLine');tray('styles')")
+        SaveCapture 'hidden-line'
         [void](Evaluate "pickScene('West gate');setMode('original');tray('sun')")
         SaveCapture 'gate'
-        [void](Evaluate "pickScene('Under the roof');setMode('arctic');tray('layers')")
+        [void](Evaluate "pickScene('Under the roof');setMode('mono');tray('layers')")
         Check "s.layers.filter(l=>!l.on).length===3"
-        SaveCapture 'arctic'
-        [void](Evaluate "pickScene('Site plan');setMode('color');tray('views')")
+        SaveCapture 'monochrome'
+        [void](Evaluate "pickScene('Site plan');setMode('original');el('colorByTag').click();tray('layers')")
         Check "s.layers.filter(l=>!l.on).length===2"
-        SaveCapture 'site'
-        [void](Evaluate "pickScene('On the street');setMode('original');tray('objects');el('search').value='Villager';el('search').dispatchEvent(new Event('input'))")
+        SaveCapture 'by-tag'
+        [void](Evaluate "el('colorByTag').click();pickScene('On the street');setMode('original');tray('objects');el('search').value='Villager';el('search').dispatchEvent(new Event('input'))")
         SaveCapture 'street'
         [void](Evaluate "pickScene('House and garden');el('sectionToggle').click();el('sectionAxis').value='Y';el('sectionAxis').dispatchEvent(new Event('change'));el('sectionSlider').value=-29;el('sectionSlider').dispatchEvent(new Event('input'));tray('views')")
         SaveCapture 'section'
@@ -128,11 +128,18 @@ try {
     Check "s.section && s.view==='iso'"
     [void](Evaluate "el('sectionToggle').click();tray('sun');el('azimuth').value='113';el('azimuth').dispatchEvent(new Event('input'))")
     Check "!s.section && el('azimuthValue').value.startsWith('113')"
-    foreach ($mode in 'hiddenLine','mono','byTag','flat','shaded','wire','ghosted','pen','arctic','clay','color','original') {
+    foreach ($mode in 'hiddenLine','mono','shaded','wire','original') {
         [void](Evaluate "el('displayMode').value='$mode';el('displayMode').dispatchEvent(new Event('change'))")
         Pump
         Check "s.mode==='$mode' && s.records.every(r=>r.object.material===r.modes[s.mode])"
     }
+    Check "Array.from(el('displayMode').options,o=>o.value).join(',')==='wire,hiddenLine,shaded,original,mono'"
+    [void](Evaluate "el('colorByTag').click()")
+    Check "s.colorByTag && s.records.every(r=>r.object.material===r.modes.byTag)"
+    [void](Evaluate "el('xrayToggle').click()")
+    Check "s.xray && s.mode==='original' && s.records.filter(r=>r.object.isMesh).every(r=>[r.object.material].flat().every(m=>m.transparent && m.opacity<=.32))"
+    [void](Evaluate "el('xray').click();el('colorByTag').click()")
+    Check "!s.xray && !s.colorByTag && s.records.every(r=>r.object.material===r.modes.original)"
     [void](Evaluate "el('sunMode').value='solar';el('time').value=0;el('time').dispatchEvent(new Event('input'))")
     Check "!el('night').hidden && !__sketchupViewer.scene.children.find(c=>c.isDirectionalLight).castShadow"
     [void](Evaluate "el('resetSun').click();el('fogEnable').click()")

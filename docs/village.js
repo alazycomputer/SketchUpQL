@@ -4,27 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { readSketchUp } from '../Assets/skp-reader.js';
 import { displayMaterial } from '../Assets/display-materials.js';
-import { PenPass } from '../Assets/pen-pass.js';
 
 const byId = id => document.getElementById(id);
-
-function assignObjectColors(records) {
-  // SketchUp IDs and occurrence order are stable when reopening the same document.
-  // Include an occurrence suffix so copies of a block can receive separate colors.
-  const occurrences = new Map();
-  const ordered = records.map((record, index) => {
-    const id = record.object.userData.attributes?.id || `${record.type}:${record.name}:${index}`;
-    const occurrence = occurrences.get(id) || 0;
-    occurrences.set(id, occurrence + 1);
-    return { record, key: `${id}:${occurrence}` };
-  }).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-  ordered.forEach(({ record }, index) => {
-    // Golden-angle hue spacing spreads consecutive objects across the color wheel.
-    const hue = (0.57 + index * 0.618033988749895) % 1;
-    const lightness = [0.53, 0.61, 0.47][Math.floor(index / 12) % 3];
-    record.autoColor = new THREE.Color().setHSL(hue, 0.62, lightness, THREE.SRGBColorSpace);
-  });
-}
 
 // Transform the SKP cameras with the same normalization as the scene.
 function savedCamera(model, name, ratio) {
@@ -55,8 +36,6 @@ export async function startDemo() {
   const frame = byId('village-frame');
   const stage = byId('village-stage');
   const mode = byId('demo-mode');
-  const weight = byId('demo-weight');
-  const stroke = weight.querySelector('input');
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Japanese Village, interactive 3D view');
@@ -101,9 +80,8 @@ export async function startDemo() {
     if (!outlines.has(geometry)) outlines.set(geometry,new THREE.EdgesGeometry(geometry,32));
     const edges=new THREE.LineSegments(outlines.get(geometry),edgeMaterial);
     object.add(edges);
-    records.push({object,edges,tagColor,original:object.material,color:attributes.drawColor});
+    records.push({object,tagColor,original:object.material,color:attributes.drawColor});
   });
-  assignObjectColors(records);
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .02, 50);
   camera.up.set(0, 0, 1);
@@ -113,7 +91,6 @@ export async function startDemo() {
   controls.zoomToCursor = true;
   controls.enableDamping = false;
   let preset = village;
-  let pen;
   let queued = false;
 
   function draw() {
@@ -121,12 +98,7 @@ export async function startDemo() {
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      if (mode.value === 'pen') {
-        pen ??= new PenPass();
-        pen.render(renderer, scene, camera, stroke.valueAsNumber);
-      } else {
-        renderer.render(scene, camera);
-      }
+      renderer.render(scene, camera);
     });
   }
 
@@ -164,25 +136,37 @@ export async function startDemo() {
   }
 
   function changeMode() {
-    const rendered = mode.value === 'original';
-    const shadows = !['flat','wire','hiddenLine','pen'].includes(mode.value);
+    const xray = mode.value === 'ghosted';
+    const surface = xray ? 'original' : mode.value;
+    const rendered = surface === 'original';
+    const shadows = !['wire','hiddenLine'].includes(mode.value);
+    scene.background = mode.value === 'hiddenLine' ? new THREE.Color(0xffffff) : null;
     renderer.toneMapping = rendered ? THREE.LinearToneMapping : THREE.NeutralToneMapping;
     renderer.toneMappingExposure = rendered ? 1.45 : 1;
     scene.environmentIntensity = rendered ? .48 : .28;
     sun.castShadow = shadows;
     renderer.shadowMap.needsUpdate = shadows;
     for (const record of records) {
-      const { object, original, edges } = record;
-      edges.visible=!['pen','wire'].includes(mode.value);
+      const { object, original } = record;
       const list = value => Array.isArray(value) ? value : [value];
       if (object.material !== original) {
         for (const m of list(object.material)) if (!list(original).includes(m)) m.dispose();
       }
-      const convert = source => displayMaterial(record,source,mode.value);
-      object.material = rendered ? original : Array.isArray(original) ? original.map(convert) : convert(original);
+      const convert = source => {
+        let material = displayMaterial(record, source, surface);
+        if (xray) {
+          if (material === source) material = source.clone();
+          material.opacity *= .32;
+          material.transparent = true;
+          material.depthWrite = false;
+        }
+        // The village already has extracted edges. Hide triangle diagonals in Wireframe.
+        if (surface === 'wire') material.visible = false;
+        return material;
+      };
+      object.material = Array.isArray(original) ? original.map(convert) : convert(original);
       object.castShadow = object.receiveShadow = shadows;
     }
-    weight.hidden = mode.value !== 'pen';
     draw();
   }
 
@@ -208,10 +192,6 @@ export async function startDemo() {
   controls.addEventListener('change', draw);
   canvas.addEventListener('webglcontextrestored', changeMode);
   mode.addEventListener('change', changeMode);
-  stroke.addEventListener('input', () => {
-    weight.querySelector('output').value = stroke.valueAsNumber.toFixed(2) + ' px';
-    draw();
-  });
   byId('home-view').onclick = () => restore(village);
   byId('aerial-view').onclick = () => restore(aerial);
   byId('reset-view').onclick = () => restore(preset);

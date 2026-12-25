@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 // Ink the frontmost depth and normal discontinuities. Coplanar mesh triangles
 // have the same depth slope and normal, so their shared diagonals stay blank.
-export class PenPass {
+export class HiddenLinePass {
   constructor() {
     this.size = new THREE.Vector2();
     this.target = new THREE.WebGLRenderTarget(1, 1, {
@@ -56,7 +56,7 @@ export class PenPass {
             edge = .25*(ink(vUv-d) + ink(vUv+d) +
                         ink(vUv+vec2(d.x,-d.y)) + ink(vUv+vec2(-d.x,d.y)));
           } else edge = ink(vUv);
-          gl_FragColor = vec4(mix(vec3(.977,.969,.947),vec3(.16,.17,.18),edge),1.);
+          gl_FragColor = vec4(mix(vec3(1.),vec3(.15,.19,.23),edge),1.);
         }`
     });
     this.scene = new THREE.Scene();
@@ -66,7 +66,7 @@ export class PenPass {
     this.camera = new THREE.Camera();
   }
 
-  render(renderer, scene, camera, weight) {
+  render(renderer, scene, camera) {
     renderer.getDrawingBufferSize(this.size);
     const {x:w,y:h} = this.size;
     // Resolve four subpixels per display pixel on standard-DPI viewports.
@@ -77,7 +77,7 @@ export class PenPass {
     this.target.setSize(scale*w,scale*h);
     const u = this.material.uniforms;
     u.texel.value.set(1/(scale*w),1/(scale*h));
-    u.radius.value = .5 * weight * dpr * scale;
+    u.radius.value = .5 * dpr * scale;
     u.supersampled.value = scale === 2;
     u.nearFar.value.set(camera.near,camera.far);
     u.parallel.value = camera.isOrthographicCamera === true;

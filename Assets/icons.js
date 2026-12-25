@@ -42,16 +42,14 @@ icons.right = path('M2 9L5 4H19L22 9V21H2ZM2 10H22M15 21V13H19V21',pale);
 icons.left = '<g transform="translate(24 0)scale(-1 1)">'+icons.right+'</g>';
 icons.iso = path('M2 11L8 4 17 2 23 9 22 17 13 22 2 17Z',pale)+path('M8 4L14 11 23 9M14 11L13 22M6 19V12L10 14V20');
 const faces = {
-  original:['#f2ce9c','#c68a50','#97583d'],flat:['#ffc580','#ffb361','#de9158'],
+  original:['#f2ce9c','#c68a50','#97583d'],
   shaded:['#fff','#87cdef','#42a4cd'],mono:['white','#dfdfdf','#a8aaac'],
   hiddenLine:['white','white','white'],wire:['none','none','none'],ghosted:['#aeeaff77','#93dafa77','#6dc1f277'],
-  arctic:['white','#f6f7ff','#d9e2ef'],pen:['#fffbee','#fffbec','#f1eae1'],clay:['#f3f1eb','#c6d7dc','#94a8b8'],
-  color:['#ffa1ab','#48cdaa','#4097eb'],byTag:['#fff391','#e87d59','#8278ca']
 };
 for (const [key,[top,left,right]] of Object.entries(faces)) {
   icons[key] = path('M2 7L12 2 22 7 12 12Z',top)+path('M2 7L12 12V23L2 18Z',left)+path('M12 12L22 7V18L12 23Z',right);
   if (['wire','ghosted'].includes(key)) icons[key]+='<path d="M12 2V13L2 18M12 13L22 18" stroke-dasharray="2 2"/>';
-  if (['original','pen'].includes(key)) icons[key]+=path('M3 11L11 15M3 14L11 18M14 17L21 13');
+  if (key==='original') icons[key]+=path('M3 11L11 15M3 14L11 18M14 17L21 13');
 }
 export function paintIcon(button,key) {
   button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">'+icons[key]+'</svg>';
