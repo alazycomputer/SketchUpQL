@@ -40,7 +40,7 @@ async function loadVillage() {
   launch.disabled = true;
   launch.querySelector('span').textContent = 'Loading village…';
   try {
-    const { startDemo } = await import('./village.bundle.js?v=0.2.1');
+    const { startDemo } = await import('./village.bundle.js?v=0.2.2');
     await startDemo();
   } catch (error) {
     console.error(error);

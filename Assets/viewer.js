@@ -4,6 +4,7 @@ import { solarDirection } from './solar.js';
 import { initializeLanguagePicker, locale, t } from './language.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { bindSketchUpOrbit, groundPivot } from './sketchup-orbit.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { readSketchUp } from './skp-reader.js';
 import { usableView } from './saved-views.js';
@@ -17,7 +18,7 @@ const post = data => window.chrome?.webview?.postMessage(data);
 const state = { records: [], layers: [], selected: null, mode: 'original', tab: 'layers', isolated: false,
   section: false, sectionAxis: 'X', scale: 1, unit: '', unitsPerMetre: 1, loading: false, loaded: false, warnings: [],
   filename: '', bytes: 0, disposed: false, grid: false, xray: false, colorByTag: false, savedViewIndex: -1, ortho: false, view: 'iso' };
-let savedViews = [], hiddenLinePass;
+let savedViews = [], hiddenLinePass, unbindOrbit;
 let sunLight;
 const defaultSun = new THREE.Vector3(-8,-10,16);
 let renderer, scene, camera, controls, model, normalizer, ground, grid, selectionBox;
@@ -374,9 +375,17 @@ function initRenderer() {
   resizeObserver = new ResizeObserver(resize); resizeObserver.observe(viewport);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); showError(t('contextLost')); });
   let down = null;
-  renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, button: e.button }; });
+  renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, button: e.button }; }, true);
+  unbindOrbit = bindSketchUpOrbit(renderer.domElement, {
+    getControls: () => controls,
+    onStart: stopPlaying,
+    pickPivot: e => state.loaded
+      ? pick(e)?.point ?? groundPivot(camera, controls.target, raycaster.ray, ground.position.z)
+      : null
+  });
   renderer.domElement.addEventListener('pointerup', e => {
     if (document.body.classList.contains('immersive') || !down || down.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    if (tool!=='measure' && tool!=='select') return;
     const hit = pick(e);
     if (tool==='measure') {if (hit) measure(hit.point);return;}
     if (tool!=='select') return;
@@ -570,7 +579,8 @@ function setProjection(ortho) {
 }
 function bindControls() {
   controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = .12;
+  controls.enableDamping = false;
+  controls.zoomToCursor = true;
   controls.minDistance = .02; controls.maxDistance = 10000;
   controls.addEventListener('change', invalidate);
   controls.addEventListener('start', () => {
@@ -584,8 +594,10 @@ function resetCamera(ortho, up) {
   controls.dispose();
   state.ortho = ortho;
   camera = createCamera();
-  camera.up.copy(up).normalize();
+  // OrbitControls caches its rotation axis at construction. Always use
+  // model Z for that axis, even when restoring an inclined scene camera.
   bindControls();
+  camera.up.copy(up).normalize();
 }
 function restoreView(index) {
   const v = savedViews[index], f = v.frustum, scale = state.scale;
@@ -595,6 +607,11 @@ function restoreView(index) {
     updateVisibility();
   }
   const direction = new THREE.Vector3(...v.direction).normalize();
+  // Preserve the heading of a saved plan view at the spherical pole.
+  if (Math.hypot(direction.x, direction.y) < 1e-6) {
+    const north = new THREE.Vector3(v.up[0], v.up[1], 0).normalize();
+    direction.addScaledVector(north, -direction.z * 1e-5).normalize();
+  }
   resetCamera(v.parallel, new THREE.Vector3(...v.up));
   camera.position.fromArray(v.location).multiplyScalar(scale).add(normalizer.position);
   const target = new THREE.Vector3();
@@ -1006,7 +1023,8 @@ function wireEvents() {
       case '6': chooseView('left');break;
       case '7': chooseView('bottom');break;
       case 's': toggleSection(); break;
-      case 'o': toggleProjection(); break;
+      case 'o': setTool('orbit'); break;
+      case 'p': toggleProjection(); break;
       case 't': $('toggleSidebar').click(); break;
       case 'w': applyMode(state.mode === 'wire' ? 'original' : 'wire'); break;
       case 'c': $('colorByTag').click(); break;
@@ -1019,7 +1037,7 @@ function wireEvents() {
 function dispose() {
   if (state.disposed) return;
   state.disposed = true; loadSequence++; loadAbort?.abort(); clearTimeout(loadTimer);
-  clearModel(); hiddenLinePass?.dispose(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
+  clearModel(); hiddenLinePass?.dispose(); treeObserver?.disconnect(); unbindOrbit?.(); controls?.dispose(); resizeObserver?.disconnect();
   scene?.environment?.dispose(); ground?.geometry.dispose(); ground?.material.dispose();
   edgeMaterial.dispose();
   for (const axis of axes.children){axis.geometry.dispose();axis.material.dispose();}

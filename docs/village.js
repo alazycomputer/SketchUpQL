@@ -1,6 +1,7 @@
 /*! SketchUpQL | GPL-3.0-or-later | Adapted from Rhino3DQL | Third-party notices in ../LICENSES */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { bindSketchUpOrbit, groundPivot } from '../Assets/sketchup-orbit.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { readSketchUp } from '../Assets/skp-reader.js';
 import { displayMaterial } from '../Assets/display-materials.js';
@@ -90,6 +91,26 @@ export async function startDemo() {
   controls.maxZoom = 60;
   controls.zoomToCursor = true;
   controls.enableDamping = false;
+  controls.mouseButtons.MIDDLE = THREE.MOUSE.ROTATE;
+  const picker = new THREE.Raycaster();
+  const groundZ = new THREE.Box3().setFromObject(model).min.z;
+  const surfaces = records.filter(r => r.object.visible).map(r => r.object);
+  bindSketchUpOrbit(canvas, {
+    getControls: () => controls,
+    pickPivot(event) {
+      canvas.focus({preventScroll:true});
+      const rect = canvas.getBoundingClientRect();
+      camera.updateMatrixWorld();
+      picker.near = camera.near;
+      picker.far = camera.far;
+      picker.setFromCamera({
+        x: 2 * (event.clientX - rect.left) / rect.width - 1,
+        y: 1 - 2 * (event.clientY - rect.top) / rect.height
+      }, camera);
+      return picker.intersectObjects(surfaces, false)[0]?.point ??
+        groundPivot(camera, controls.target, picker.ray, groundZ);
+    }
+  });
   let preset = village;
   let queued = false;
 

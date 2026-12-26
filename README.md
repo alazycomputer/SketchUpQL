@@ -2,7 +2,7 @@
 
 Select a SketchUp file in Windows File Explorer and press **Space**. Orbit the model, switch scenes, hide tags or cut a section. SketchUpQL works offline without SketchUp, a login or an external converter.
 
-**[Explore Japanese Village in 3D](https://alazycomputer.github.io/SketchUpQL/#demo)** · [Download the QuickLook plugin](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.1/QuickLook.Plugin.SketchUpQL_v0.2.1.qlplugin) · [Download Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.1/Japanese-Village.skp) · [Install](#install)
+**[Explore Japanese Village in 3D](https://alazycomputer.github.io/SketchUpQL/#demo)** · [Download the QuickLook plugin](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/QuickLook.Plugin.SketchUpQL_v0.2.2.qlplugin) · [Download Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/Japanese-Village.skp) · [Install](#install)
 
 [![Japanese Village rendered in the Windows plugin with seven saved scenes](docs/village.png)](https://alazycomputer.github.io/SketchUpQL/#demo)
 
@@ -23,12 +23,14 @@ Choose **Scenes → Site plan** and press **C** to see which parts share a tag. 
 ## Install
 
 1. Start [QuickLook for Windows](https://github.com/QL-Win/QuickLook).
-2. Select [SketchUpQL v0.2.1](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.1/QuickLook.Plugin.SketchUpQL_v0.2.1.qlplugin) in File Explorer, press **Space**, choose **Install** and restart QuickLook.
-3. Download [Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.1/Japanese-Village.skp), select it in File Explorer and press **Space**. Open **Scenes → Village** for the view above.
+2. Select [SketchUpQL v0.2.2](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/QuickLook.Plugin.SketchUpQL_v0.2.2.qlplugin) in File Explorer, press **Space**, choose **Install** and restart QuickLook.
+3. Download [Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/Japanese-Village.skp), select it in File Explorer and press **Space**. Open **Scenes → Village** for the view above.
 
 Requires .NET Framework 4.8, the WebView2 Evergreen Runtime and WebGL 2. If another viewer claims `.skp`, disable that handler in QuickLook. SketchUpQL uses its own plugin namespace and preferences. Rhino3DQL can continue to handle `.3dm`.
 
 ## Controls
+
+Press **O** or hold the middle mouse button and drag from a surface. Try starting on a roof near the edge of the Japanese Village view. That point stays under the initial cursor position as you move around it. Horizontal movement turns around the model’s vertical axis. Vertical movement tilts the camera while keeping the horizon level. Hold **Shift** during orbit to pan.
 
 The preview opens at the saved camera when available. Use the scene tabs to restore saved cameras and tag visibility, search for a scene or play a sequence. The Default Tray includes Entity Info, Materials, Styles, Tags, Shadows, Scenes, Fog, Outliner and Model Info. Click a material to filter the parts that use it. Sort Outliner by name or tag, select a part and inspect its dimensions. Visibility and measurement changes last only for this preview.
 
@@ -42,7 +44,8 @@ Shadows supports manual direction or an approximate solar study using local sola
 | Double-click, F | Frame geometry, fit visible model |
 | 1–7 | Iso, Front, Right, Top, Back, Left, Bottom |
 | M, H, Z | Tape Measure, Pan, Zoom. Esc returns to Select. |
-| O, W, C | Switch projection, Wireframe or Color by Tag |
+| O, P | Orbit, switch projection |
+| W, C | Wireframe, Color by Tag |
 | T, I, S | Panels, isolate selection, section cut |
 | Ctrl+Shift+S | Save PNG, JPEG or TIFF beside the model |
 | F11, Esc, Space | QuickLook fullscreen, dismiss or close |
@@ -64,9 +67,9 @@ OpenSKP reads classic and modern SKP containers. A worker decodes the local mode
 On Windows with the .NET SDK, run `.\build-plugin.ps1` to package the checked-in bundles. Use `.\build-plugin.ps1 -RebuildWeb` with Node.js 22.12+ and npm after changing the web code. Restoring dependencies may require internet access during development. The browser build retains the model camera and units from OpenSKP's single parse and adapts the JPEG encoder to return browser bytes. Both adapters check their pinned source before bundling.
 
 ```powershell
-$package = '.\dist\QuickLook.Plugin.SketchUpQL_v0.2.1.qlplugin'
+$package = '.\dist\QuickLook.Plugin.SketchUpQL_v0.2.2.qlplugin'
 .\tests\VerifyPackage.ps1 -Package $package
-node --test tests/saved-views.test.mjs tests/village.test.mjs tests/solar.test.mjs
+node --test tests/saved-views.test.mjs tests/village.test.mjs tests/solar.test.mjs tests/orbit.test.mjs
 dotnet run --project tests/ModelTransferTests.csproj -- tests/native-fixtures
 powershell.exe -NoProfile -STA -File tests/ViewerInteractionTests.ps1 -Model Samples/Cedar-Pavilion.skp -Package $package
 powershell.exe -NoProfile -STA -File tests/SnippetExportTests.ps1 -Model Samples/Cedar-Pavilion.skp -Package $package

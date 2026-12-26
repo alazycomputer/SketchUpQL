@@ -3,6 +3,7 @@
     [Parameter(Mandatory=$true)][string]$Package,
     [switch]$ExpectDecoderDetails,
     [switch]$Showcase,
+    [switch]$Orbit,
     [switch]$RenderOnly
 )
 # Run with Windows PowerShell -STA with a large model to exercise the virtualized tree.
@@ -97,6 +98,57 @@ try {
     Check "s.loaded && s.records.some(r=>r.object.visible) && s.layers.length>0"
     Check "performance.getEntriesByType('resource').every(r=>r.name.startsWith(location.origin+'/') || r.name.startsWith('data:') || r.name.startsWith('blob:'))"
     SaveCapture 'preview'
+    if ($Orbit) {
+        # Use WebView2 input so the viewer gets real pointer capture, button masks and coordinates.
+        function MouseEvent([string]$action, [int]$x, [int]$y, [string]$button, [int]$buttons, [int]$modifiers=0) {
+            $argsJson = @{type=$action; x=$x; y=$y; button=$button; buttons=$buttons; clickCount=1; modifiers=$modifiers} | ConvertTo-Json -Compress
+            $eventTask = $web.CoreWebView2.CallDevToolsProtocolMethodAsync('Input.dispatchMouseEvent', $argsJson)
+            while (!$eventTask.IsCompleted) { Pump }
+            [void]$eventTask.GetAwaiter().GetResult()
+        }
+        function OrbitDrag([int]$x, [int]$y, [int]$dx, [int]$dy, [string]$button) {
+            $mask = if ($button -eq 'middle') { 4 } else { 1 }
+            [void](Evaluate "window.beforeOrbit=cam().quaternion.clone();window.beforeZ=cam().position.z")
+            MouseEvent mousePressed $x $y $button $mask
+            MouseEvent mouseMoved ($x+$dx) ($y+$dy) $button $mask
+            MouseEvent mouseReleased ($x+$dx) ($y+$dy) $button 0
+            Pump
+            Check "cam().quaternion.angleTo(beforeOrbit) > .01"
+            Check "Math.abs(cam().matrixWorld.elements[2]) < 1e-6 && cam().matrixWorld.elements[6] > 0"
+            if ($dy -eq 0) { Check "Math.abs(cam().position.z - beforeZ) < 1e-5" }
+        }
+        [void](Evaluate "window.cam=()=>__sketchupViewer.camera;window.rect=el('viewport').querySelector('canvas').getBoundingClientRect();Array.from(el('savedViews').querySelectorAll('button')).find(b=>b.textContent==='Village').click();el('measure').click()")
+        Pump
+        $x = [int](Evaluate 'Math.round(rect.left+rect.width*.61)')
+        $y = [int](Evaluate 'Math.round(rect.top+rect.height*.52)')
+        # Measure the starting surface independently of the orbit controller.
+        MouseEvent mousePressed $x $y left 1
+        MouseEvent mouseReleased $x $y left 0
+        Check "!el('tapeClear').disabled"
+        [void](Evaluate "window.anchor=cam().position.clone().fromBufferAttribute(__sketchupViewer.scene.children.find(o=>o.isLine && o.renderOrder===100).geometry.attributes.position,0);window.project=()=>anchor.clone().project(cam()).setZ(0);window.startPixel=project();el('orbit').click()")
+        Check "Math.abs(startPixel.x) > .15"
+        OrbitDrag $x $y 80 0 left
+        Check "project().distanceTo(startPixel) < 1e-4"
+        OrbitDrag $x $y -35 45 middle
+        Check "project().distanceTo(startPixel) < 1e-4"
+        SaveCapture 'orbit'
+        [void](Evaluate "window.beforeOrbit=cam().quaternion.clone();window.beforePan=cam().position.clone()")
+        MouseEvent mousePressed $x $y middle 4 8
+        MouseEvent mouseMoved ($x+40) ($y+30) middle 4 8
+        MouseEvent mouseReleased ($x+40) ($y+30) middle 0 8
+        Check "cam().quaternion.angleTo(beforeOrbit) < 1e-6 && cam().position.distanceTo(beforePan) > .01"
+        # No surface at the top left of the fitted view.
+        [void](Evaluate "document.querySelector('[data-view=iso]').click();el('measure').click()")
+        Pump
+        $x = [int](Evaluate 'Math.round(rect.left+rect.width*.12)')
+        $y = [int](Evaluate 'Math.round(rect.top+rect.height*.16)')
+        MouseEvent mousePressed $x $y left 1
+        MouseEvent mouseReleased $x $y left 0
+        Check "el('tapeClear').disabled"
+        OrbitDrag $x $y 60 0 middle
+        Write-Host 'PASS Japanese Village off-center pivot, horizontal orbit, middle drag, upright horizon and empty-space orbit.'
+        return
+    }
     if ($Showcase) {
         Check "s.records.length===845 && el('decoderDetails').hidden && el('savedViews').querySelectorAll('button').length===8"
         [void](Evaluate "window.pickScene=name=>Array.from(el('savedViews').querySelectorAll('button')).find(b=>b.textContent===name).click();window.setMode=name=>{el('displayMode').value=name;el('displayMode').dispatchEvent(new Event('change'))}; tray('views'); pickScene('Village');el('stylesTab').click()")

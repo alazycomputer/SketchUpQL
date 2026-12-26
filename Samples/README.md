@@ -1,6 +1,6 @@
 # Japanese Village
 
-[Open the interactive village](https://alazycomputer.github.io/SketchUpQL/#demo) · [Download Japanese-Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.1/Japanese-Village.skp)
+[Open the interactive village](https://alazycomputer.github.io/SketchUpQL/#demo) · [Download Japanese-Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/Japanese-Village.skp)
 
 The village is a SketchUp reconstruction of the daytime model featured in [Rhino3DQL](https://github.com/alazycomputer/Rhino3DQL). The original 3DM's visible display meshes were read with rhino3dm. Dense surfaces, particularly vegetation, were simplified with meshoptimizer. OpenSKP wrote a new SKP with native faces, reusable component definitions, placement names, tags, materials and seven saved cameras. The file preserves the miniature's footprint of approximately 230 × 195 mm. The viewer displays the equivalent dimensions in inches.
 
