@@ -36,6 +36,7 @@ namespace QuickLook.Plugin.SketchUpQL
         private TextBlock status;
         private Window immersiveWindow;
         private bool savingSnippet;
+        private Version availableUpdate;
         private bool started;
         private bool disposed;
         private readonly System.Windows.Threading.DispatcherTimer startupWatchdog = new System.Windows.Threading.DispatcherTimer();
@@ -145,7 +146,7 @@ namespace QuickLook.Plugin.SketchUpQL
 
         private void NavigateViewer()
         {
-            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.2.2&language=" + PreviewLanguage.Preference
+            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=" + PluginUpdates.Installed + "&language=" + PreviewLanguage.Preference
                 + "&system=" + Uri.EscapeDataString(PreviewLanguage.SystemLanguage));
         }
 
@@ -190,6 +191,7 @@ namespace QuickLook.Plugin.SketchUpQL
                         status.Visibility = Visibility.Collapsed;
                         web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {
                             type = "load", transport = "host-chunks", modelToken = token,
+                            pluginVersion = PluginUpdates.Installed.ToString(),
                             filename = Path.GetFileName(path), bytes = new FileInfo(path).Length
                         }));
                         break;
@@ -219,7 +221,19 @@ namespace QuickLook.Plugin.SketchUpQL
                     case "saveSnippet": await SaveSnippetAsync(message); break;
                     case "enterImmersive": EnterImmersive(); break;
                     case "exitImmersive": ExitImmersive(); break;
-                    case "modelLoaded": status.Visibility = Visibility.Collapsed; break;
+                    case "modelLoaded":
+                        status.Visibility = Visibility.Collapsed;
+                        var update = await PluginUpdates.CheckAsync();
+                        if (disposed || web?.CoreWebView2 == null) return;
+                        availableUpdate = update;
+                        web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {
+                            type = "pluginUpdate", version = update?.ToString()
+                        }));
+                        break;
+                    case "openUpdate":
+                        if (availableUpdate != null)
+                            Process.Start(new ProcessStartInfo(PluginUpdates.ReleaseUrl(availableUpdate)) { UseShellExecute = true });
+                        break;
                     case "close": SendQuickLookCommand("Close"); break;
                     case "fullscreen": SendQuickLookCommand("Fullscreen"); break;
                 }

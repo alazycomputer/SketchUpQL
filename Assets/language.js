@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 const messages = {
+  pluginUpdate: ["Plugin update available","插件有可用更新"],
+  updateTip: ["Open SketchUpQL v{0} on GitHub to download the update","在 GitHub 上打开 SketchUpQL v{0} 并下载更新"],
   tray: ["Default Tray","默认面板"],
   entity: ["Entity Info","实体信息"],
   materials: ["Materials","材质"],
@@ -146,12 +148,12 @@ const messages = {
   unavailable: ["Unable to preview this model","无法预览此模型"],
   retry: ["Reload","重新载入"],
   dismiss: ["Dismiss warning","收起提示"],
-  initialStatus: ["SketchUpQL v0.2.2 · Preview","SketchUpQL v0.2.2 · 测试版"],
+  initialStatus: ["SketchUpQL v0.2.3 · Preview","SketchUpQL v0.2.3 · 测试版"],
   navigation: ["Left drag to orbit · Right drag to pan · Scroll to zoom · Double-click to focus · Space to close","左键旋转 · 右键平移 · 滚轮缩放 · 双击聚焦 · 空格关闭"],
   language: ["Language (changing reloads the preview)","语言（切换后重新载入预览）"],
   system: ["System default","跟随系统"],
   parseError: ["The file could not be read or contains unsupported geometry.","文件解析失败或此文件包含尚不支持的几何类型。"],
-  previewFailed: ["Preview failed · Close and reopen to try again","SKP v0.2.2 · 预览失败 · 可关闭后重试"],
+  previewFailed: ["Preview failed · Close and reopen to try again","SKP v0.2.3 · 预览失败 · 可关闭后重试"],
   contextLost: ["The graphics device lost its rendering context. Close and reopen the preview.","显卡渲染上下文已丢失。请关闭预览后重试。"],
   modelUnits: [" model units"," 模型单位"],
   showObject: ["Show ","显示 "],
@@ -171,11 +173,11 @@ const messages = {
   allHidden: ["All objects are hidden in the file. Choose Show all to see them.","模型中的对象初始均不可见。可点击“全显”查看。"],
   denseMesh: ["This model has a dense mesh. Navigation speed depends on your graphics hardware.","模型网格较密，交互速度取决于显卡性能。"],
   decoderFailed: ["Could not start the local OpenSKP reader. Reinstall the full plugin.","无法启动本地 OpenSKP 读取器。请重新安装完整插件。"],
-  transferFailed: ["Model transfer failed. Reinstall the full plugin and restart QuickLook.","模型文件传输失败。请安装完整的 v0.2.2 插件并重启 QuickLook。"],
+  transferFailed: ["Model transfer failed. Reinstall the full plugin and restart QuickLook.","模型文件传输失败。请安装完整的 v0.2.3 插件并重启 QuickLook。"],
   waitForHost: ["Waiting for QuickLook","等待 QuickLook 载入模型"],
   openInExplorer: ["Select a .skp file in File Explorer and press Space.","请安装插件后，在资源管理器中选中 .skp 文件并按空格。"],
   timeout: ["QuickLook timed out while reading the file. Reload and check that the file is available locally.","宿主传输模型超时。请重新载入；若仍失败，请确认文件已下载到本机。"],
-  badTransfer: ["Invalid transfer parameters or file larger than 512 MiB. Check the file and plugin installation.","模型传输参数无效，或文件超过 512 MB。请安装完整的 v0.2.2 插件后再试。"],
+  badTransfer: ["Invalid transfer parameters or file larger than 512 MiB. Check the file and plugin installation.","模型传输参数无效，或文件超过 512 MB。请安装完整的 v0.2.3 插件后再试。"],
   hostFailed: ["QuickLook could not read the selected file.","宿主无法读取所选模型文件。"],
   transferOrder: ["The file size or chunk order changed. Reload the preview.","模型文件大小或传输顺序发生变化，请重新载入。"],
   badChunk: ["Invalid model chunk. Reload the preview.","模型分块内容无效，请重新载入。"],
@@ -193,7 +195,7 @@ const messages = {
   bounds: ["Visible bounds: {0}","可见包围盒 {0}"],
   status: ["Objects: {0} · Triangles: {1} · Read-only preview","{0} 对象 · {1} 三角面 · 只读预览"],
   graphicsError: ["Unable to start 3D rendering. {0}\nCheck your WebView2 runtime and graphics driver.","三维渲染初始化失败：{0}\n请更新 WebView2 Runtime 和显卡驱动。"],
-  brand: ["SketchUpQL v0.2.2 · Offline preview","SketchUpQL v0.2.2 · 离线预览"],
+  brand: ["SketchUpQL v0.2.3 · Offline preview","SketchUpQL v0.2.3 · 离线预览"],
 };
 
 const query = new URLSearchParams(location.search);

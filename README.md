@@ -30,6 +30,10 @@ Requires .NET Framework 4.8, the WebView2 Evergreen Runtime and WebGL 2. If anot
 
 ## Controls
 
+The Windows preview shows the installed SketchUpQL version in the top bar. After loading a model, the plugin checks GitHub for a newer stable release with a matching plugin package. **Plugin update available** opens the release in your browser. Download the new .qlplugin and follow the [installation steps](#install).
+
+The check sends no model data or file paths. QuickLook reuses the result for six hours per session and waits 30 minutes after a failed request. Previewing works offline. To disable checks, set the user environment variable `SKETCHUPQL_DISABLE_UPDATE_CHECK` to `1` and restart QuickLook.
+
 Press **O** or hold the middle mouse button and drag from a surface. Try starting on a roof near the edge of the Japanese Village view. That point stays under the initial cursor position as you move around it. Horizontal movement turns around the model’s vertical axis. Vertical movement tilts the camera while keeping the horizon level. Hold **Shift** during orbit to pan.
 
 The preview opens at the saved camera when available. Use the scene tabs to restore saved cameras and tag visibility, search for a scene or play a sequence. The Default Tray includes Entity Info, Materials, Styles, Tags, Shadows, Scenes, Fog, Outliner and Model Info. Click a material to filter the parts that use it. Sort Outliner by name or tag, select a part and inspect its dimensions. Visibility and measurement changes last only for this preview.
@@ -83,7 +87,8 @@ On macOS, Linux or a cloud workspace, use the Node.js commands in [AGENTS.md](AG
 On Windows with the .NET SDK, run `.\build-plugin.ps1` to package the checked-in bundles. Use `.\build-plugin.ps1 -RebuildWeb` with Node.js 22.12+ and npm after changing the web code. Restoring dependencies may require internet access during development. The browser build retains the model camera and units from OpenSKP's single parse and adapts the JPEG encoder to return browser bytes. Both adapters check their pinned source before bundling.
 
 ```powershell
-$package = '.\dist\QuickLook.Plugin.SketchUpQL_v0.2.2.qlplugin'
+$version = ([xml](Get-Content -Raw QuickLook.Plugin.Metadata.config)).Metadata.Version
+$package = ".\dist\QuickLook.Plugin.SketchUpQL_v$version.qlplugin"
 .\tests\VerifyPackage.ps1 -Package $package
 node --test tests/saved-views.test.mjs tests/village.test.mjs tests/solar.test.mjs tests/orbit.test.mjs
 dotnet run --project tests/ModelTransferTests.csproj -- tests/native-fixtures

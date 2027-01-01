@@ -19,6 +19,8 @@
     <Reference Include="QuickLook.Common"><HintPath>lib\QuickLook.Common.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Web" />
   </ItemGroup>

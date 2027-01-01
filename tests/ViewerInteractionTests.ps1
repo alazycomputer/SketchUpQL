@@ -8,6 +8,7 @@
 )
 # Run with Windows PowerShell -STA with a large model to exercise the virtualized tree.
 $ErrorActionPreference = 'Stop'
+$env:SKETCHUPQL_DISABLE_UPDATE_CHECK = '1'
 Add-Type -AssemblyName PresentationFramework,WindowsBase,System.Web.Extensions,System.IO.Compression.FileSystem
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $qa = Join-Path $root ('dist\qa-' + [Guid]::NewGuid().ToString('N'))
@@ -97,7 +98,15 @@ try {
     Write-Host (Evaluate "[el('metadata').innerText,el('savedViews').innerText,el('decoderMessages').textContent.slice(0,200),s.records.filter(r=>r.object.visible).length]")
     Check "s.loaded && s.records.some(r=>r.object.visible) && s.layers.length>0"
     Check "performance.getEntriesByType('resource').every(r=>r.name.startsWith(location.origin+'/') || r.name.startsWith('data:') || r.name.startsWith('blob:'))"
+    $installed = $assembly.GetName().Version.ToString(3)
+    Check "!el('pluginInfo').hidden && el('pluginVersion').textContent === 'v$installed' && el('pluginUpdate').hidden"
     SaveCapture 'preview'
+    $web.CoreWebView2.PostWebMessageAsJson('{"type":"pluginUpdate","version":"9.0.0"}')
+    WaitFor "!el('pluginUpdate').hidden && el('pluginUpdate').innerText.trim()==='Plugin update available' && el('pluginUpdate').title.includes('v9.0.0')"
+    SaveCapture 'update-available'
+    $web.CoreWebView2.PostWebMessageAsJson('{"type":"pluginUpdate","version":null}')
+    WaitFor "el('pluginUpdate').hidden"
+    Write-Host 'PASS installed version, simulated update and offline state'
     if ($Orbit) {
         # Use WebView2 input so the viewer gets real pointer capture, button masks and coordinates.
         function MouseEvent([string]$action, [int]$x, [int]$y, [string]$button, [int]$buttons, [int]$modifiers=0) {

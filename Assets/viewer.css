@@ -123,6 +123,15 @@ header {border-bottom:1px solid var(--line);z-index:6}
 .menubar,.toolbar,.strip,.fixed,.scenes,.model-tabs,#sceneTabs,.tray-title,.style-row,footer {display:flex;align-items:center}
 .menubar {height:25px;padding:0 5px;font-size:12px;background:var(--panel);border-bottom:1px solid var(--line)}
 .menubar img {margin-right:5px;height:21px}
+#pluginInfo {margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#pluginVersion {color:var(--muted);font-variant-numeric:tabular-nums}
+#pluginVersion::before {content:"SketchUpQL "}
+#pluginInfo:not([hidden]) + #language {margin-left:8px}
+#pluginUpdate {display:flex;align-items:center;gap:5px;height:21px;padding:0 7px;font-weight:600;background:#0069a9;color:white}
+#pluginUpdate:hover {background:#00558b}
+#pluginUpdate:focus-visible {outline-color:white}
+@media(max-width:700px){#pluginVersion::before{content:none}}
+@media(max-width:590px){.menubar:has(#pluginUpdate:not([hidden])){height:auto;flex-wrap:wrap}.menubar:has(#pluginUpdate:not([hidden])) #pluginInfo{order:1;width:100%;justify-content:flex-end;padding:2px 0}.menubar:has(#pluginUpdate:not([hidden])) #language{margin-left:auto}}
 .menubar summary {list-style:none;padding:4px 8px;cursor:pointer}
 .menubar details[open] summary {background:var(--selected)}
 .view-commands {position:absolute;top:23px;z-index:8;margin:0;width:204px;max-height:70vh}

@@ -17,6 +17,19 @@ internal static class ModelTransferTests
     }
     private static async Task Run(string folder)
     {
+        Version CheckRelease(string tag, string flags = "", bool package = true)
+        {
+            string asset = package ? "QuickLook.Plugin.SketchUpQL_" + tag + ".qlplugin" : "source.zip";
+            var json = "{\"tag_name\":\"" + tag + "\"," + flags + "\"assets\":[{\"name\":\"" + asset + "\"}]}";
+            using (var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)))
+                return PluginUpdates.FindUpdate(input, new Version(0, 2, 3));
+        }
+        Check(CheckRelease("v0.2.10") == new Version(0, 2, 10), "numeric release comparison");
+        Check(CheckRelease("v0.2.3") == null && CheckRelease("v0.2.2") == null, "current or older release");
+        Check(CheckRelease("v1.0.0", "\"prerelease\":true,") == null && CheckRelease("v1.0.0", "\"draft\":true,") == null, "ignore previews and drafts");
+        Check(CheckRelease("v1.0.0", package: false) == null, "ignore releases without plugin");
+        Check(CheckRelease("v1.0.0-rc") == null && CheckRelease("v2.0.0/other") == null, "reject invalid tags");
+        Check(PluginUpdates.ReleaseUrl(CheckRelease("v1.0.0")) == "https://github.com/alazycomputer/SketchUpQL/releases/tag/v1.0.0", "fixed GitHub release destination");
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, "中文 传输测试.skp");
         byte[] expected = new byte[ModelTransfer.ChunkBytes * 3 + 17];

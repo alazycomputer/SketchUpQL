@@ -1048,8 +1048,17 @@ try {
   initializeLanguagePicker();
   initRenderer(); wireEvents(); renderTree();
   if (window.chrome?.webview) {
+    const update = $('pluginUpdate');
+    update.onclick = () => post({ type: 'openUpdate' });
     window.chrome.webview.addEventListener('message', e => {
-      if (e.data?.type === 'load') loadModel(e.data);
+      if (e.data?.type === 'load') {
+        $('pluginInfo').hidden = !e.data.pluginVersion;
+        $('pluginVersion').textContent = 'v' + e.data.pluginVersion;
+        loadModel(e.data);
+      } else if (e.data?.type === 'pluginUpdate') {
+        update.hidden = !e.data.version;
+        update.title = e.data.version ? t('updateTip', e.data.version) : '';
+      }
       else if (e.data?.type === 'immersiveChanged') setImmersive(e.data.active);
       else acceptHostTransfer(e.data);
     });
