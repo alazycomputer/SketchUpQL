@@ -2,7 +2,7 @@
 
 Select a SketchUp file in Windows File Explorer and press **Space**. Orbit the model, switch scenes, hide tags or cut a section. SketchUpQL works offline without SketchUp, a login or an external converter.
 
-**[Explore Japanese Village in 3D](https://alazycomputer.github.io/SketchUpQL/#demo)** · [Download the QuickLook plugin](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/QuickLook.Plugin.SketchUpQL_v0.2.2.qlplugin) · [Download Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/Japanese-Village.skp) · [Install](#install)
+**[Explore Japanese Village in 3D](https://alazycomputer.github.io/SketchUpQL/#demo)** · [Download the QuickLook plugin](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.3/QuickLook.Plugin.SketchUpQL_v0.2.3.qlplugin) · [Download Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.3/Japanese-Village.skp) · [Install](#install)
 
 [![Japanese Village rendered in the Windows plugin with seven saved scenes](docs/village.png)](https://alazycomputer.github.io/SketchUpQL/#demo)
 
@@ -23,8 +23,8 @@ Choose **Scenes → Site plan** and press **C** to see which parts share a tag. 
 ## Install
 
 1. Start [QuickLook for Windows](https://github.com/QL-Win/QuickLook).
-2. Select [SketchUpQL v0.2.2](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/QuickLook.Plugin.SketchUpQL_v0.2.2.qlplugin) in File Explorer, press **Space**, choose **Install** and restart QuickLook.
-3. Download [Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.2/Japanese-Village.skp), select it in File Explorer and press **Space**. Open **Scenes → Village** for the view above.
+2. Select [SketchUpQL v0.2.3](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.3/QuickLook.Plugin.SketchUpQL_v0.2.3.qlplugin) in File Explorer, press **Space**, choose **Install** and restart QuickLook.
+3. Download [Japanese Village.skp](https://github.com/alazycomputer/SketchUpQL/releases/download/v0.2.3/Japanese-Village.skp), select it in File Explorer and press **Space**. Open **Scenes → Village** for the view above.
 
 Requires .NET Framework 4.8, the WebView2 Evergreen Runtime and WebGL 2. If another viewer claims `.skp`, disable that handler in QuickLook. SketchUpQL uses its own plugin namespace and preferences. Rhino3DQL can continue to handle `.3dm`.
 
