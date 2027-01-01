@@ -62,6 +62,22 @@ OpenSKP reads classic and modern SKP containers. A worker decodes the local mode
 - Dimensions use the axis-aligned bounds of preview geometry. Files without recognized unit metadata display metres. Triangles can include separately painted back faces.
 - Colorized textures, transparent surfaces and unsupported entities may look different. Decoder warnings appear below the viewport. Keep the original model for design decisions.
 
+## Work from another computer
+
+Open [alazycomputer/SketchUpQL](https://github.com/alazycomputer/SketchUpQL) in a GitHub-connected Codex workspace or clone it with Git. Start with [AGENTS.md](AGENTS.md) for the source map and platform-specific checks. The repository includes both SKP models and the QuickLook build reference.
+
+For a full build, use Windows, Git, Node.js 24 with npm, the .NET 8 SDK and Windows PowerShell. Run the following in PowerShell from the folder where you keep projects.
+
+```powershell
+git clone https://github.com/alazycomputer/SketchUpQL.git
+cd SketchUpQL
+.\tools\verify.ps1
+```
+
+The first build downloads npm and NuGet dependencies. Find the verified plugin under `dist/`. QuickLook is only needed to install and use the plugin. The [Windows build workflow](https://github.com/alazycomputer/SketchUpQL/actions/workflows/build.yml) also packages the plugin on pushes to main, pull requests and manual runs. Open a successful run and download **SketchUpQL-Windows** under Artifacts. Extract the ZIP before installing the .qlplugin.
+
+On macOS, Linux or a cloud workspace, use the Node.js commands in [AGENTS.md](AGENTS.md). To preview the site locally, run `python -m http.server 8000 --bind 127.0.0.1` with Python 3 from the repository root and visit [the demo](http://127.0.0.1:8000/#demo).
+
 ## Build and check
 
 On Windows with the .NET SDK, run `.\build-plugin.ps1` to package the checked-in bundles. Use `.\build-plugin.ps1 -RebuildWeb` with Node.js 22.12+ and npm after changing the web code. Restoring dependencies may require internet access during development. The browser build retains the model camera and units from OpenSKP's single parse and adapts the JPEG encoder to return browser bytes. Both adapters check their pinned source before bundling.

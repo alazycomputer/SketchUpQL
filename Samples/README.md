@@ -6,6 +6,12 @@ The village is a SketchUp reconstruction of the daytime model featured in [Rhino
 
 The conversion retained all 845 visible placements. It reduced 772,792 display triangles to 133,631. The SKP has 406 component definitions, 80 materials and 32 named tags plus Layer0. It omits hidden night illumination and Rhino lights. Curved surfaces are faceted, and the original parametric construction history is outside the scope of the demo.
 
+## Reusing the sample
+
+The checked-in SKP is the source model for the viewer and tests. After installing dependencies and running `npm run build:web`, use `npm run build:standalone` to embed it in `dist/Japanese-Village-3D.html`. The Windows screenshot tool `tools/capture-hero.ps1` takes `-Model` and `-Package` paths and replaces the two homepage comparison images.
+
+The optional [original conversion script](../tools/convert-village.mjs) uses the original daytime Rhino model's layer indices and millimetre scale. If you have that separate 3DM, run `node tools/convert-village.mjs path/to/original.3dm` from the repository root. It writes to `dist/Japanese-Village.skp`. The 3DM is unnecessary for building, testing or editing the plugin and website.
+
 ## Try the scenes
 
 | Scene | What to try |

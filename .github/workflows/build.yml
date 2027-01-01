@@ -1,0 +1,32 @@
+name: Build and test SketchUpQL
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Rebuild plugin and demo, run tests and verify package
+        shell: powershell
+        run: .\tools\verify.ps1
+      - name: Check committed browser bundles
+        run: git diff --exit-code --stat -- Assets/viewer.bundle.js Assets/skp-worker.bundle.js docs/village.bundle.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SketchUpQL-Windows
+          path: dist/*.qlplugin
+          if-no-files-found: error
